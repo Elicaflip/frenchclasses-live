@@ -101,8 +101,8 @@ async function createStudent(name){
 
 async function join(){
   try { localStorage.setItem("fc-me", JSON.stringify(me)); } catch (e) {}
-  const { error } = await sb.from("joins").upsert({ session_id: session.id, student_id: me.id }, { onConflict: "session_id,student_id", ignoreDuplicates: true });
-  if (error) { try { localStorage.removeItem("fc-me"); } catch (e) {} me = null; $("#who-err").textContent = "Profil introuvable, choisis ton prénom à nouveau."; await showWho(); return; }
+  const { error } = await sb.from("joins").insert({ session_id: session.id, student_id: me.id });
+  if (error && error.code !== "23505") { // 23505 = déjà inscrit à ce cours : c'est bon try { localStorage.removeItem("fc-me"); } catch (e) {} me = null; $("#who-err").textContent = "Profil introuvable, choisis ton prénom à nouveau."; await showWho(); return; }
   $("#hello").textContent = "Bonjour " + me.name + " !";
   view("live"); render(); subscribe();
 }
