@@ -47,5 +47,10 @@ create policy "answers_create" on answers for insert to anon, authenticated with
 create policy "answers_read_prof" on answers for select to authenticated using (true);
 create policy "answers_delete_prof" on answers for delete to authenticated using (true);
 
+-- Accès API (le projet n'expose pas les nouvelles tables automatiquement)
+grant usage on schema public to anon, authenticated;
+grant select, insert on students, sessions, joins, answers to anon;
+grant select, insert, update, delete on students, sessions, joins, answers to authenticated;
+
 -- Temps réel
 alter publication supabase_realtime add table sessions, joins, answers;
