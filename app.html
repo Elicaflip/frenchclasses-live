@@ -190,7 +190,7 @@ details.lex summary span{margin-left:auto;color:var(--muted);font-weight:500;fon
 .cnote{color:var(--muted);font-size:14px;margin:-4px 0 10px}
 </style>
 <style>.pg{padding:10px 0;border-top:1px solid var(--line)}.pg:first-of-type{border-top:0}.pg b{font-size:17px}.pg p{margin:2px 0 0}
-.trap{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--tomsoft);border-left:4px solid var(--tom)}.trap b{color:var(--tom)}</style>
+.trap{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--tomsoft);border-left:4px solid var(--tom)}.trap b{color:var(--tom)}.sens{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--oksoft);border-left:4px solid var(--ok)}.sens b{color:var(--ok)}</style>
 <section id="v-pieges" hidden>
   <button class="back" data-go="home">← Toutes les situations</button>
   <div class="fhead"><span class="ic" style="color:var(--chalk);font-family:Archivo,sans-serif;font-weight:800;font-size:28px">!</span><div><h2>Les pièges classiques</h2><p>Les erreurs que font presque tous les hispanophones et les anglophones, et comment les éviter.</p></div></div>
@@ -1061,30 +1061,30 @@ const PG=[
 
 // Explications propres à chaque piège du quiz : [quiz, mauvaise réponse exacte, explication FR, EN, ES]
 const TRAPS=[
-["cafe","Je veux un café.","« Je veux » est correct, mais trop direct avec un serveur. On dit « je voudrais ».","« Je veux » is correct but too blunt with a waiter.","« Je veux » es correcto, pero demasiado directo con un camarero."],
+["cafe","Je veux un café.","« Je veux » est correct, mais trop direct avec un serveur. On dit « je voudrais ».","« Je veux » is correct but too blunt with a waiter.","« Je veux » es correcto, pero demasiado directo con un camarero.",1],
 ["cafe","Donne-moi un café.","Tutoyer un serveur avec un impératif, c'est impoli.","Using « tu » and an order with a waiter is rude.","Tutear a un camarero con una orden es de mala educación."],
 ["cafe","la carte bancaire","« La carte » a plusieurs sens, mais au restaurant, c'est la liste des plats.","« La carte » has several meanings, but in a restaurant it's the list of dishes.","« La carte » tiene varios sentidos, pero en un restaurante es la lista de platos."],
 ["appart","deux chambres","Piège classique : T2 = deux pièces au total, donc une seule chambre.","Classic trap: T2 = two rooms in total, so only one bedroom.","Trampa clásica: T2 = dos habitaciones en total, o sea un solo dormitorio."],
-["medecin","Ma tête fait mal.","C'est une traduction mot à mot de l'anglais. En français : j'ai mal à la tête.","A word-for-word translation of English. In French: j'ai mal à la tête.","Es una traducción literal del inglés. En francés: j'ai mal à la tête."],
-["medecin","J'ai mal à le ventre.","À + le se contracte toujours en « au ».","À + le always contracts to « au ».","À + le siempre se contrae en « au »."],
-["presenter","Je suis 25 ans.","Calque de l'anglais. En français, comme en espagnol, on « a » son âge.","An English calque. In French, you « have » your age.","Calco del inglés. En francés, como en español, la edad se « tiene »."],
+["medecin","Ma tête fait mal.","C'est une traduction mot à mot de l'anglais. En français : j'ai mal à la tête.","A word-for-word translation of English. In French: j'ai mal à la tête.","Es una traducción literal del inglés. En francés: j'ai mal à la tête.",1],
+["medecin","J'ai mal à le ventre.","À + le se contracte toujours en « au ».","À + le always contracts to « au ».","À + le siempre se contrae en « au ».",1],
+["presenter","Je suis 25 ans.","Calque de l'anglais. En français, comme en espagnol, on « a » son âge.","An English calque. In French, you « have » your age.","Calco del inglés. En francés, como en español, la edad se « tiene ».",1],
 ["presenter","je vais à Madrid","« Venir de » = l'origine. « Aller à » = la destination.","« Venir de » = origin. « Aller à » = destination.","« Venir de » = el origen. « Aller à » = el destino."],
 ["transports","montes","Attention : monter = entrer dans le bus. Pour sortir, on descend.","Careful: monter = to get on. To get off, you « descendre ».","Ojo: monter = subir. Para salir, se dice « descendre »."],
-["courses","un kilo des tomates","Après une quantité, on met « de » seul, sans article.","After a quantity, use « de » alone, without an article.","Después de una cantidad, se pone « de » solo, sin artículo."],
+["courses","un kilo des tomates","Après une quantité, on met « de » seul, sans article.","After a quantity, use « de » alone, without an article.","Después de una cantidad, se pone « de » solo, sin artículo.",1],
 ["travail","une scène de théâtre","En anglais, « stage » = une scène. En français, un stage = une formation en entreprise.","In English « stage » is a theatre stage; in French « un stage » is an internship.","En inglés « stage » es un escenario; en francés « un stage » son unas prácticas."],
 ["telephone","Je vous écoute mal.","Écouter = faire attention. Entendre = percevoir le son. Au téléphone : je vous entends mal.","Écouter = to listen; entendre = to hear.","Écouter = escuchar; entendre = oír."],
 ["telephone","je me souviens de vous","Se rappeler (de) quelqu'un = s'en souvenir. Rappeler quelqu'un = le téléphoner à nouveau.","Se rappeler = to remember; rappeler quelqu'un = to call someone back.","Se rappeler = acordarse; rappeler quelqu'un = volver a llamar."],
-["banque","Parlez lent !","« Lent » est un adjectif. Avec un verbe, il faut l'adverbe : lentement. Et l'impératif seul est brusque.","« Lent » is an adjective; with a verb you need « lentement ».","« Lent » es un adjetivo; con un verbo hace falta « lentement »."],
+["banque","Parlez lent !","« Lent » est un adjectif. Avec un verbe, il faut l'adverbe : lentement. Et l'impératif seul est brusque.","« Lent » is an adjective; with a verb you need « lentement ».","« Lent » es un adjetivo; con un verbo hace falta « lentement ».",1],
 ["banque","une pièce de monnaie","« Pièce » a plusieurs sens. Une pièce d'identité = un document officiel.","« Pièce » has several meanings. Une pièce d'identité = an ID document.","« Pièce » tiene varios sentidos. Une pièce d'identité = un documento de identidad."],
 ["chemin","à droite","Piège fréquent : « tout droit » = sans tourner, « à droite » = tourner à droite.","Common trap: « tout droit » = straight on, « à droite » = right.","Trampa frecuente: « tout droit » = recto, « à droite » = a la derecha."],
 ["chemin","un incendie","Le feu peut être un incendie, mais dans un itinéraire, c'est le feu rouge.","« Le feu » can be a fire, but in directions it's the traffic lights.","« Le feu » puede ser un incendio, pero en una indicación es el semáforo."],
 ["vetements","la taille","La taille, c'est pour les vêtements. Pour les chaussures : la pointure.","« La taille » is for clothes; for shoes, « la pointure ».","« La taille » es para la ropa; para los zapatos, « la pointure »."],
 ["vetements","des vêtements sales","Piège ! « Sale » en français = pas propre. Les soldes = the sales.","Trap! « Sale » in French = dirty. « Les soldes » = the sales.","¡Trampa! « Sale » en francés = sucio. « Les soldes » = las rebajas."],
 ["A2","une bibliothèque","Faux ami : la librairie vend des livres, la bibliothèque les prête.","False friend: a librairie sells books, a bibliothèque lends them.","Falso amigo para anglófonos: la librairie vende libros, la bibliothèque los presta."],
-["A2","plus bon","On ne dit pas « plus bon » : bon → meilleur.","You never say « plus bon »: bon → meilleur.","No se dice « plus bon »: bon → meilleur."],
+["A2","plus bon","On ne dit pas « plus bon » : bon → meilleur.","You never say « plus bon »: bon → meilleur.","No se dice « plus bon »: bon → meilleur.",1],
 ["A2","ai joué","Le passé composé raconte une action ponctuelle. Pour une habitude passée, on utilise l'imparfait.","Passé composé is for one-off actions; past habits take the imparfait.","El passé composé es para acciones puntuales; los hábitos pasados van en imperfecto."],
-["B1","qu'est-ce que","On l'entend souvent à l'oral, mais dans une question indirecte, la forme correcte est « ce que ».","You often hear it in speech, but in an indirect question the correct form is « ce que ».","Se oye mucho al hablar, pero en una pregunta indirecta lo correcto es « ce que »."],
-["B1","Pouvez","« Pouvez » est poli aussi, mais c'est le présent. La question demandait le conditionnel.","« Pouvez » is polite too, but it's the present tense.","« Pouvez » también es educado, pero es presente."],
+["B1","qu'est-ce que","On l'entend souvent à l'oral, mais dans une question indirecte, la forme correcte est « ce que ».","You often hear it in speech, but in an indirect question the correct form is « ce que ».","Se oye mucho al hablar, pero en una pregunta indirecta lo correcto es « ce que ».",1],
+["B1","Pouvez","« Pouvez » est poli aussi, mais c'est le présent. La question demandait le conditionnel.","« Pouvez » is polite too, but it's the present tense.","« Pouvez » también es educado, pero es presente.",1],
 ["parle","j'ai un pneu crevé","Un pneu peut être crevé, mais une personne « crevée » est épuisée.","A tyre can be « crevé », but a « crevé » person is exhausted.","Una rueda puede estar « crevée », pero una persona « crevée » está agotada."],
 ["parle","un camion","Faux ami avec l'anglais « truck » : « un truc » = une chose.","False friend with « truck »: « un truc » = a thing.","Falso amigo con el inglés « truck »: « un truc » = una cosa."],
 ["parle","c'est excessif, donc pas bien","À l'oral, « trop » est souvent positif : trop bien = très bien.","In speech, « trop » is often positive: trop bien = really great.","Al hablar, « trop » suele ser positivo: trop bien = muy bien."],
@@ -1108,11 +1108,13 @@ const TRAPS=[
 ["argot","à la mode","« En mode » n'a rien à voir avec la mode : ça veut dire « comme, dans l'état de ».","« En mode » has nothing to do with fashion.","« En mode » no tiene nada que ver con la moda."],
 ["argot","tu as brûlé les gâteaux","Être grillé = être découvert, démasqué.","Être grillé = to be busted.","Être grillé = que te pillen."],
 ["argot","je casse quelque chose","Se casser = partir (familier).","Se casser = to leave (informal).","Se casser = irse (coloquial)."],
-["argot","on s'est battus","Se taper une barre = rire très fort, pas se battre.","Se taper une barre = to laugh hard, not to fight.","Se taper une barre = partirse de risa, no pelearse."]
+["argot","on s'est battus","Se taper une barre = rire très fort, pas se battre.","Se taper une barre = to laugh hard, not to fight.","Se taper une barre = partirse de risa, no pelearse."],
+["courses", "Une moitié de kilo de cerises, s'il vous plaît.", "On comprend très bien, mais on dit toujours « un demi-kilo ».", "Perfectly understandable, but people always say « un demi-kilo ».", "Se entiende perfectamente, pero siempre se dice « un demi-kilo ».", 1]
 ];
 
 const trapFor=(tid,opt)=>TRAPS.find(t=>t[0]===tid&&t[1]===opt);
-const trapHtml=(tid,opt)=>{const t=trapFor(tid,opt);if(!t)return '';return `<p class="trap"><b>Piège :</b> ${esc(t[2])}${st.trq?`<span class="etr"> ${esc(lang==='es'?t[4]:t[3])}</span>`:''}</p>`;};
+const trapHtml=(tid,opt)=>{const t=trapFor(tid,opt);if(!t)return '';const tr=st.trq?`<span class="etr"> ${esc(lang==='es'?t[4]:t[3])}</span>`:'';return t[5]?`<p class="sens"><b>Le sens est correct, ce n'est juste pas la bonne façon de le dire.</b> ${esc(t[2])}${tr}</p>`:`<p class="trap"><b>Piège :</b> ${esc(t[2])}${tr}</p>`;};
+const nearMiss=(tid,opt)=>{const t=trapFor(tid,opt);return !!(t&&t[5]);};
 function renderPieges(){$('#pcats').innerHTML=PG.map((c,i)=>`<button data-pcat="${i}">${esc(c[0])}</button>`).join('');$('#pq').value='';drawPieges();show('pieges');}
 function drawPieges(){const f=$('#pq').value.trim().toLowerCase();const tag={es:'Pour les hispanophones',en:'Pour les anglophones',tous:'Pour tout le monde'};
   const html=PG.map((c,i)=>{const it=c[2].filter(x=>!f||x.join(' ').toLowerCase().includes(f));if(!it.length)return '';
@@ -1180,7 +1182,7 @@ function renderQ(){const it=cur.items[cur.i],t=byId(it.tid),q=t.q[it.i],n=cur.it
   <div class="segs">${cur.items.map((x,k)=>`<i class="${k===cur.i?'cur':cur.ans[k]==null?'':cur.ans[k]===byId(x.tid).q[x.i][2]?'ok':'ko'}"></i>`).join('')}</div>
   <div class="qcard"><p class="qt">${esc(q[0])}</p><p class="qtr">${tx&&!tx.o?esc(lang==='es'?'Las respuestas quedan en francés: es el francés lo que se evalúa.':'Answers stay in French: the French is what is being tested.'):esc(lang==='es'?'Elige la respuesta correcta.':'Choose the correct answer.')}</p>
   <div class="opts">${(it.p||[0,1,2,3]).map((k,d)=>{const o=q[1][k];let c='';if(a!=null){if(k===q[2])c='right';else if(k===a)c='wrong'}return `<button class="opt ${c}" data-opt="${k}" ${a!=null?'disabled':''}><span class="k">${'ABCD'[d]}</span><span>${esc(o)}${tx&&tx.o?`<small class="otr">${esc(tx.o[k])}</small>`:''}</span></button>`}).join('')}</div>
-  ${a!=null?`<div class="fb ${a===q[2]?'good':'bad'}"><div class="v">${a===q[2]?'Bonne réponse !':'Pas tout à fait.'}</div><p>${a===q[2]?'':'Réponse : <b>'+esc(q[1][q[2]])+'</b>. '}${esc(q[3])}</p>${tx?`<p class="etr">${esc(tx.e)}</p>`:''}${a!==q[2]?trapHtml(it.tid,q[1][a]):''}</div>`:''}
+  ${a!=null?`<div class="fb ${a===q[2]?'good':'bad'}"><div class="v">${a===q[2]?'Bonne réponse !':nearMiss(it.tid,q[1][a])?'Presque !':'Pas tout à fait.'}</div><p>${a===q[2]?'':'Réponse : <b>'+esc(q[1][q[2]])+'</b>. '}${esc(q[3])}</p>${tx?`<p class="etr">${esc(tx.e)}</p>`:''}${a!==q[2]?trapHtml(it.tid,q[1][a]):''}</div>`:''}
   <div class="qact">${t.ph?`<button class="back" data-fiche="${t.id}">Voir la fiche</button>`:"<span></span>"}${a!=null?`<button class="btn btn-t" id="next">${cur.i+1<n?'Question suivante →':'Voir mon résultat'}</button>`:`<span class="kbd">Raccourcis : touches 1 à 4</span>`}</div></div>`;}
 function answer(k){if(cur.ans[cur.i]!=null)return;cur.ans[cur.i]=k;const it=cur.items[cur.i],key=it.tid+':'+it.i,ok=k===byId(it.tid).q[it.i][2];
   st.err=st.err.filter(e=>e!==key);if(!ok)st.err.push(key);save();renderQ();}

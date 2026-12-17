@@ -17,6 +17,8 @@ function xlOf(bank, i, lang) {
   return lang === "es" ? { o: r[4], e: r[5] } : { o: r[1], e: r[2] };
 }
 function trapOf(bank, optText) { return TRAPS.find(t => t[0] === bank && t[1] === optText) || null; }
+// Réponse fausse mais dont le sens est correct (pas la bonne façon de le dire)
+function isNear(bank, optText) { const t = trapOf(bank, optText); return !!(t && t[5]); }
 
 // Rendu d'une question. state = { choice (index d'origine ou null), reveal (bool), lang }
 function questionHtml(bank, i, perm, state) {
@@ -35,9 +37,10 @@ function questionHtml(bank, i, perm, state) {
   if (state.reveal && answered) {
     const ok = state.choice === q[2];
     const trap = !ok ? trapOf(bank, q[1][state.choice]) : null;
-    fb = `<div class="fb ${ok ? "good" : "bad"}"><div class="v">${ok ? "Bonne réponse !" : "Pas tout à fait."}</div>
+    const near = !!(trap && trap[5]);
+    fb = `<div class="fb ${ok ? "good" : "bad"}"><div class="v">${ok ? "Bonne réponse !" : near ? "Presque !" : "Pas tout à fait."}</div>
       <p>${ok ? "" : "Réponse : <b>" + esc(q[1][q[2]]) + "</b>. "}${esc(q[3])}</p>${tx ? `<p class="etr">${esc(tx.e)}</p>` : ""}
-      ${trap ? `<p class="trap"><b>Piège :</b> ${esc(trap[2])}${state.lang !== "off" ? `<span class="etr"> ${esc(state.lang === "es" ? trap[4] : trap[3])}</span>` : ""}</p>` : ""}</div>`;
+      ${trap ? `<p class="${near ? "sens" : "trap"}"><b>${near ? "Le sens est correct, ce n'est juste pas la bonne façon de le dire." : "Piège :"}</b> ${esc(trap[2])}${state.lang !== "off" ? `<span class="etr"> ${esc(state.lang === "es" ? trap[4] : trap[3])}</span>` : ""}</p>` : ""}</div>`;
   } else if (state.reveal && !answered) {
     fb = `<div class="fb"><p>Réponse : <b>${esc(q[1][q[2]])}</b>. ${esc(q[3])}</p></div>`;
   } else if (answered) {
@@ -74,7 +77,7 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(
 .otr{display:block;color:var(--muted);font-size:14px}.etr{color:var(--muted);font-size:14.5px}
 .fb{margin-top:14px;border-radius:12px;padding:14px 16px;background:var(--surf2);border:1px solid var(--line)}
 .fb .v{font-family:Archivo,sans-serif;font-weight:800;font-size:21px}.fb.good .v{color:var(--ok)}.fb.bad .v{color:var(--bad)}.fb p{margin:4px 0 0}
-.trap{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--tomsoft);border-left:4px solid var(--tom)}.trap b{color:var(--tom)}
+.trap{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--tomsoft);border-left:4px solid var(--tom)}.trap b{color:var(--tom)}.sens{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--oksoft);border-left:4px solid var(--ok)}.sens b{color:var(--ok)}
 .sent{margin-top:14px;color:var(--ok);font-weight:700}
 .err{color:var(--bad);font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

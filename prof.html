@@ -18,7 +18,7 @@
 .chip i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 table{width:100%;border-collapse:collapse;font-size:14.5px}th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
 th{font-size:13px;color:var(--muted);font-weight:600;border-top:0}
-.ok{color:var(--ok);font-weight:700}.ko{color:var(--bad);font-weight:700}
+.ok{color:var(--ok);font-weight:700}.ko{color:var(--bad);font-weight:700}.near{color:light-dark(#9a6a00,#f2c14e);font-weight:700}
 .feed{max-height:420px;overflow-y:auto}
 .slist button{display:flex;justify-content:space-between;width:100%;text-align:left;background:var(--surf2);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px;font-weight:600}
 .slist button:hover{border-color:var(--tom)}
@@ -152,7 +152,7 @@ function renderJoined(){
 function renderFeed(){
   if (!answers.length) { $("#feed").innerHTML = '<p class="muted">Aucune réponse pour l\'instant.</p>'; return; }
   $("#feed").innerHTML = `<table><thead><tr><th>Élève</th><th>Question</th><th>Réponse</th></tr></thead><tbody>${answers.slice().reverse().map(a =>
-    `<tr><td>${esc(nameOf(a.student_id))}</td><td>${esc(a.question)}</td><td class="${a.correct ? "ok" : "ko"}">${a.correct ? "✓" : "✗"} ${esc(a.choice)}</td></tr>`).join("")}</tbody></table>`;
+    `<tr><td>${esc(nameOf(a.student_id))}</td><td>${esc(a.question)}</td><td class="${a.correct ? "ok" : isNear(a.bank, a.choice) ? "near" : "ko"}">${a.correct ? "✓" : isNear(a.bank, a.choice) ? "≈" : "✗"} ${esc(a.choice)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function renderCurrent(){
@@ -164,7 +164,7 @@ function renderCurrent(){
     const got = answers.filter(a => a.qid === key && since(a, c.at));
     box.innerHTML = `<div class="pv"><p class="muted" style="margin:0 0 4px">Question ${c.n} · ${esc(bankById(c.bank)?.t || "")}</p><p class="qt">${esc(q[0])}</p>
       <ol type="A">${(c.perm || [0,1,2,3]).map(k => `<li class="${k === q[2] ? "ok" : ""}">${esc(q[1][k])}</li>`).join("")}</ol></div>
-      <p><b>${got.length}</b> réponse(s) : ${got.map(a => `<span class="chip">${esc(nameOf(a.student_id))} <span class="${a.correct ? "ok" : "ko"}">${a.correct ? "✓" : "✗"}</span> ${esc(a.choice)}</span>`).join("") || '<span class="muted">en attente…</span>'}</p>
+      <p><b>${got.length}</b> réponse(s) : ${got.map(a => `<span class="chip">${esc(nameOf(a.student_id))} <span class="${a.correct ? "ok" : isNear(a.bank, a.choice) ? "near" : "ko"}">${a.correct ? "✓" : isNear(a.bank, a.choice) ? "≈" : "✗"}</span> ${esc(a.choice)}</span>`).join("") || '<span class="muted">en attente…</span>'}</p>
       <div class="row">${c.reveal ? '<span class="ok">Correction affichée chez l\'élève</span>' : '<button class="btn btn-t" id="reveal">Afficher la correction</button>'}<button class="btn btn-s" id="next-rand">Question suivante au hasard</button></div>`;
     return;
   }
@@ -207,7 +207,7 @@ async function renderStudent(id){
     <h3 style="font-size:17px;margin:14px 0 6px">Par thème</h3>
     ${Object.keys(byBank).length ? Object.entries(byBank).map(([b, s]) => `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>${esc(bankById(b)?.t || b)}</span><span class="muted">${s.ok}/${s.n}</span></div><div class="bar"><i style="width:${Math.round(s.ok / s.n * 100)}%"></i></div></div>`).join("") : '<p class="muted">Pas encore de réponses.</p>'}
     <h3 style="font-size:17px;margin:14px 0 6px">Erreurs récentes</h3>
-    ${errs.length ? `<table><tbody>${errs.map(a => `<tr><td>${esc(a.question)}<br><span class="ko">✗ ${esc(a.choice)}</span></td><td class="muted" style="white-space:nowrap">${new Date(a.created_at).toLocaleDateString("fr-FR")}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">Aucune erreur. Bravo !</p>'}`;
+    ${errs.length ? `<table><tbody>${errs.map(a => `<tr><td>${esc(a.question)}<br><span class="${isNear(a.bank, a.choice) ? "near" : "ko"}">${isNear(a.bank, a.choice) ? "≈ sens correct :" : "✗"} ${esc(a.choice)}</span></td><td class="muted" style="white-space:nowrap">${new Date(a.created_at).toLocaleDateString("fr-FR")}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">Aucune erreur. Bravo !</p>'}`;
 }
 
 let delArmed = null;
