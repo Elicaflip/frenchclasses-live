@@ -26,6 +26,7 @@ th{font-size:13px;color:var(--muted);font-weight:600;border-top:0}
 .pv{background:var(--surf2);border-radius:12px;padding:12px;margin:10px 0}
 .pv .qt{font-size:17px;margin-bottom:6px}.pv ol{margin:0;padding-left:20px}
 .copied{color:var(--ok);font-size:14px}
+.alink{border:0;background:none;padding:0;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;font:inherit;font-weight:700}
 </style>
 </head>
 <body>
@@ -86,11 +87,11 @@ th{font-size:13px;color:var(--muted);font-weight:600;border-top:0}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="data.js?v=4"></script>
-<script src="common.js?v=3"></script>
+<script src="data.js?v=5"></script>
+<script src="common.js?v=5"></script>
 <script>
 {
-let session = null, students = {}, answers = [], joined = [], channel = null, n = 0;
+let session = null, students = {}, answers = [], joined = [], channel = null, n = 0, chat = null, live = {}, ansById = {};
 const view = v => { for (const s of ["login","live","eleves"]) $("#v-"+s).hidden = s !== v;
   document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === v)); };
 const nameOf = id => students[id] || "?";
@@ -144,15 +145,35 @@ async function openSession(){
       if (!students[p.new.student_id]) await loadStudents();
       if (!joined.includes(p.new.student_id)) joined.push(p.new.student_id); renderJoined(); })
     .subscribe();
+  if (chat) chat.destroy();
+  live = {};
+  chat = makeChat({ sessionId: session.id, me: { id: "prof", name: "Prof" }, role: "prof" });
+  chat.onProgress(p => { if (!p || !p.sid) return; live[p.sid] = p;
+    if (!students[p.sid]) students[p.sid] = p.name;
+    if (!joined.includes(p.sid)) joined.push(p.sid);
+    renderJoined(); renderCurrent(); });
 }
 
+// Ce que fait l'élève en ce moment (envoyé en direct par sa page)
+function liveText(id){
+  const p = live[id]; if (!p) return "";
+  if (p.state === "attente") return "écran d'attente";
+  if (p.state === "connecte") return "vient de se connecter";
+  if (p.state === "fini") return `quiz terminé : ${p.score}/${p.total}`;
+  if (p.quiz) return (p.state === "lit" ? `lit la question ${p.n}/${p.total}` : `a répondu à la question ${p.n}/${p.total} ${p.ok ? "✓" : "✗"}`) + (p.q ? ` · ${p.q}` : "");
+  if (p.push) return p.state === "lit" ? "lit la question" : "a répondu";
+  return "";
+}
+const rememberAns = a => { ansById[a.id] = a; return a.id; };
+const ansCell = a => `<button type="button" class="alink ${a.correct ? "ok" : isNear(a.bank, a.choice) ? "near" : "ko"}" data-ans="${rememberAns(a)}" title="Voir la question">${a.correct ? "✓" : isNear(a.bank, a.choice) ? "≈" : "✗"} ${esc(a.choice)}</button>`;
+
 function renderJoined(){
-  $("#joined").innerHTML = joined.length ? joined.map(id => `<span class="chip"><i></i>${esc(nameOf(id))}</span>`).join("") : '<p class="muted">Personne pour l\'instant. Envoie le lien à ton élève.</p>';
+  $("#joined").innerHTML = joined.length ? joined.map(id => `<div style="margin:4px 0"><span class="chip"><i></i>${esc(nameOf(id))}</span> <span class="muted" style="font-size:14px">${esc(liveText(id))}</span></div>`).join("") : '<p class="muted">Personne pour l\'instant. Envoie le lien à ton élève.</p>';
 }
 function renderFeed(){
   if (!answers.length) { $("#feed").innerHTML = '<p class="muted">Aucune réponse pour l\'instant.</p>'; return; }
   $("#feed").innerHTML = `<table><thead><tr><th>Élève</th><th>Question</th><th>Réponse</th></tr></thead><tbody>${answers.slice().reverse().map(a =>
-    `<tr><td>${esc(nameOf(a.student_id))}</td><td>${esc(a.question)}</td><td class="${a.correct ? "ok" : isNear(a.bank, a.choice) ? "near" : "ko"}">${a.correct ? "✓" : isNear(a.bank, a.choice) ? "≈" : "✗"} ${esc(a.choice)}</td></tr>`).join("")}</tbody></table>`;
+    `<tr><td>${esc(nameOf(a.student_id))}</td><td>${esc(a.question)}</td><td>${ansCell(a)}</td></tr>`).join("")}</tbody></table>`;
 }
 
 function renderCurrent(){
@@ -164,7 +185,7 @@ function renderCurrent(){
     const got = answers.filter(a => a.qid === key && since(a, c.at));
     box.innerHTML = `<div class="pv"><p class="muted" style="margin:0 0 4px">Question ${c.n} · ${esc(bankById(c.bank)?.t || "")}</p><p class="qt">${esc(q[0])}</p>
       <ol type="A">${(c.perm || [0,1,2,3]).map(k => `<li class="${k === q[2] ? "ok" : ""}">${esc(q[1][k])}</li>`).join("")}</ol></div>
-      <p><b>${got.length}</b> réponse(s) : ${got.map(a => `<span class="chip">${esc(nameOf(a.student_id))} <span class="${a.correct ? "ok" : isNear(a.bank, a.choice) ? "near" : "ko"}">${a.correct ? "✓" : isNear(a.bank, a.choice) ? "≈" : "✗"}</span> ${esc(a.choice)}</span>`).join("") || '<span class="muted">en attente…</span>'}</p>
+      <p><b>${got.length}</b> réponse(s) : ${got.map(a => `<span class="chip">${esc(nameOf(a.student_id))} ${ansCell(a)}</span>`).join("") || '<span class="muted">en attente…</span>'}</p>
       <div class="row">${c.reveal ? '<span class="ok">Correction affichée chez l\'élève</span>' : '<button class="btn btn-t" id="reveal">Afficher la correction</button>'}<button class="btn btn-s" id="next-rand">Question suivante au hasard</button></div>`;
     return;
   }
@@ -173,8 +194,10 @@ function renderCurrent(){
     const got = answers.filter(a => ids.has(a.qid) && since(a, c.at));
     const per = {}; got.forEach(a => { (per[a.student_id] ||= { n: 0, ok: 0 }); per[a.student_id].n++; if (a.correct) per[a.student_id].ok++; });
     box.innerHTML = `<div class="pv"><p class="qt">Quiz autonome : ${esc(c.title)}</p><p class="muted" style="margin:0">${c.items.length} questions</p></div>
-      ${Object.keys(per).length ? `<table><thead><tr><th>Élève</th><th>Avancement</th><th>Score</th></tr></thead><tbody>${Object.entries(per).map(([id, s]) =>
-        `<tr><td>${esc(nameOf(id))}</td><td>${s.n}/${c.items.length}</td><td>${s.ok}/${s.n}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">En attente des premières réponses…</p>'}`;
+      ${(() => { const ids = [...new Set([...Object.keys(per), ...Object.keys(live).filter(id => live[id].quiz === c.id)])];
+        return ids.length ? `<table><thead><tr><th>Élève</th><th>Avancement</th><th>Score</th><th>En ce moment</th></tr></thead><tbody>${ids.map(id => { const s = per[id] || { n: 0, ok: 0 };
+          return `<tr><td>${esc(nameOf(id))}</td><td>${s.n}/${c.items.length}</td><td>${s.ok}/${s.n}</td><td class="muted">${esc(live[id]?.quiz === c.id ? liveText(id) : "")}</td></tr>`; }).join("")}</tbody></table>` : '<p class="muted">En attente des premières réponses…</p>'; })()}
+      ${got.length ? `<p class="muted" style="margin:10px 0 4px">Réponses (clique pour voir la question)</p><div>${got.slice().reverse().map(a => `<span class="chip">${esc(nameOf(a.student_id))} ${ansCell(a)}</span>`).join("")}</div>` : ""}`;
   }
 }
 
@@ -207,7 +230,9 @@ async function renderStudent(id){
     <h3 style="font-size:17px;margin:14px 0 6px">Par thème</h3>
     ${Object.keys(byBank).length ? Object.entries(byBank).map(([b, s]) => `<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>${esc(bankById(b)?.t || b)}</span><span class="muted">${s.ok}/${s.n}</span></div><div class="bar"><i style="width:${Math.round(s.ok / s.n * 100)}%"></i></div></div>`).join("") : '<p class="muted">Pas encore de réponses.</p>'}
     <h3 style="font-size:17px;margin:14px 0 6px">Erreurs récentes</h3>
-    ${errs.length ? `<table><tbody>${errs.map(a => `<tr><td>${esc(a.question)}<br><span class="${isNear(a.bank, a.choice) ? "near" : "ko"}">${isNear(a.bank, a.choice) ? "≈ sens correct :" : "✗"} ${esc(a.choice)}</span></td><td class="muted" style="white-space:nowrap">${new Date(a.created_at).toLocaleDateString("fr-FR")}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">Aucune erreur. Bravo !</p>'}`;
+    ${errs.length ? `<table><tbody>${errs.map(a => `<tr><td>${esc(a.question)}<br>${ansCell(a)}</td><td class="muted" style="white-space:nowrap">${new Date(a.created_at).toLocaleDateString("fr-FR")}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">Aucune erreur. Bravo !</p>'}
+    <h3 style="font-size:17px;margin:14px 0 6px">Dernières réponses</h3>
+    ${all.length ? `<table><tbody>${all.slice(0, 40).map(a => `<tr><td>${esc(a.question)}<br>${ansCell(a)}</td><td class="muted" style="white-space:nowrap">${new Date(a.created_at).toLocaleDateString("fr-FR")}</td></tr>`).join("")}</tbody></table>` : '<p class="muted">Pas encore de réponses.</p>'}`;
 }
 
 let delArmed = null;
@@ -221,7 +246,7 @@ document.addEventListener("click", async e => {
     session = data; answers = []; joined = []; n = 0; renderSession(); openSession();
   }
   if (b.id === "copy-link") { try { await navigator.clipboard.writeText(studentLink(session.code)); $("#copied").textContent = "Copié !"; } catch (err) { $("#copied").textContent = "Sélectionne le lien et copie-le."; } }
-  if (b.id === "end-sess") { await sb.from("sessions").update({ active: false, current: null }).eq("id", session.id); if (channel) sb.removeChannel(channel); session = null; renderSession(); renderCurrent(); $("#joined").innerHTML = ""; $("#feed").innerHTML = ""; }
+  if (b.id === "end-sess") { await sb.from("sessions").update({ active: false, current: null }).eq("id", session.id); if (channel) sb.removeChannel(channel); if (chat) { chat.destroy(); chat = null; } session = null; renderSession(); renderCurrent(); $("#joined").innerHTML = ""; $("#feed").innerHTML = ""; }
   if (b.id === "clear-q") setCurrent(null);
   if (b.id === "pick-rand" || b.id === "next-rand") { const bk = bankById(b.id === "next-rand" && session.current?.bank ? session.current.bank : $("#bank").value); pushQuestion(bk.id, Math.floor(Math.random() * bk.q.length)); }
   if (b.dataset.push != null) pushQuestion($("#bank").value, +b.dataset.push);
@@ -230,6 +255,7 @@ document.addEventListener("click", async e => {
     const items = shuffle(bk.q.map((q, i) => i)).slice(0, k).map(i => ({ b: bk.id, i, p: shuffle([0,1,2,3]) }));
     setCurrent({ mode: "quiz", id: Date.now().toString(36), title: bk.t, items, at: new Date().toISOString() }); }
   if (b.dataset.student) renderStudent(b.dataset.student);
+  if (b.dataset.ans) { const a = ansById[b.dataset.ans]; if (a) openOverlay(answerHtml(a, nameOf(a.student_id))); }
   if (b.dataset.del) {
     if (delArmed !== b.dataset.del) { delArmed = b.dataset.del; b.textContent = "Confirmer la suppression"; return; }
     await sb.from("students").delete().eq("id", b.dataset.del); delArmed = null; $("#sdetail").innerHTML = '<p class="muted">Élève supprimé.</p>'; renderStudents();

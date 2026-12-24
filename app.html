@@ -29,7 +29,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 .btn-t{background:var(--tom);color:#fff}.btn-g{background:transparent;border:1.5px solid var(--line)}.btn-g:hover{border-color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
+.qrow{display:flex;gap:10px;align-items:flex-start}.qrow .qt{flex:1}</style>
 </head>
 <body>
 <div class="wrap">
@@ -1116,7 +1116,7 @@ const PG=[
 ["éventuellement ≠ eventually","« Éventuellement » = peut-être, si besoin. « Eventually » se dit « finalement ».","éventuellement = possibly (eventually = finalement)","éventuellement = eventualmente, quizás"],
 ["sensible ≠ sensible","« Sensible » en français = qui ressent beaucoup. « Sensible » en anglais se dit « raisonnable ».","sensible = sensitive (sensible = raisonnable)","sensible = sensible"],
 ["une journée ≠ a journey","Une journée = un jour entier. Un voyage = a journey.","une journée = a day (journey = voyage)","une journée = una jornada, un día"],
-["assister à ≠ to assist","« Assister à » = être présent (une réunion, un concert). Aider = to assist.","assister à = to attend (to assist = aider)","assister à = asistir a"],
+["assister à ≠ to assist","« Assister à » + un événement = être présent (une réunion, un concert). Attention : « assister quelqu'un » existe aussi et veut dire l'aider (un assistant, je t'assiste).","assister à = to attend; assister quelqu'un = to assist someone","assister à = asistir a (estar presente); assister a alguien = ayudarle"],
 ["la monnaie ≠ money","La monnaie = les pièces, ce qu'on te rend. L'argent = money.","la monnaie = change, coins (money = l'argent)","la monnaie = el cambio, las monedas"],
 ["un coin ≠ a coin","Un coin = un angle (au coin de la rue). Une pièce = a coin.","un coin = a corner (coin = une pièce)","un coin = una esquina, un rincón"]]],
 ["Calques de grammaire","tous",[
@@ -1243,7 +1243,9 @@ function renderHome(){
   show('home');}
 
 const cur={};
-function speak(txt){try{const u=new SpeechSynthesisUtterance(txt);u.lang='fr-FR';u.rate=.92;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function frVoice(){const v=speechSynthesis.getVoices()||[];return v.find(x=>/^fr[-_]FR/i.test(x.lang)&&/google|amélie|thomas|audrey|marie|natural|premium|enhanced/i.test(x.name))||v.find(x=>/^fr[-_]FR/i.test(x.lang))||v.find(x=>/^fr/i.test(x.lang))||null}
+function speak(txt){try{const clean=String(txt).replace(/_{2,}/g,'…').replace(/[«»]/g,'').replace(/\s+/g,' ').trim();const u=new SpeechSynthesisUtterance(clean);u.lang='fr-FR';u.rate=.92;const v=frVoice();if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+try{speechSynthesis.getVoices()}catch(e){}
 const canSpeak='speechSynthesis' in window;
 const sayBtn=(fr)=>canSpeak?`<button class="say" data-say="${esc(fr)}" aria-label="Écouter : ${esc(fr)}"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8v4h3l4 3V5L6 8z"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/></svg></button>`:'';
 
@@ -1267,7 +1269,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random
 function renderQ(){const it=cur.items[cur.i],t=byId(it.tid),q=t.q[it.i],n=cur.items.length,a=cur.ans[cur.i],tx=st.trq?xl(it.tid,it.i):null;
   $('#quiz').innerHTML=`<div class="qtop"><span class="qn">${cur.i+1}<small> / ${n}</small></span><span class="chip">${esc(t.t)}</span><span class="sp"></span><button class="trbtn" id="trq" aria-pressed="${!!st.trq}">${lang==='es'?'Traducción':'Translation'} ${st.trq?'✓':'off'}</button></div>
   <div class="segs">${cur.items.map((x,k)=>`<i class="${k===cur.i?'cur':cur.ans[k]==null?'':cur.ans[k]===byId(x.tid).q[x.i][2]?'ok':'ko'}"></i>`).join('')}</div>
-  <div class="qcard"><p class="qt">${esc(q[0])}</p><p class="qtr">${tx&&!tx.o?esc(lang==='es'?'Las respuestas quedan en francés: es el francés lo que se evalúa.':'Answers stay in French: the French is what is being tested.'):esc(lang==='es'?'Elige la respuesta correcta.':'Choose the correct answer.')}</p>
+  <div class="qcard"><div class="qrow"><p class="qt">${esc(q[0])}</p>${sayBtn(q[0])}</div><p class="qtr">${tx&&!tx.o?esc(lang==='es'?'Las respuestas quedan en francés: es el francés lo que se evalúa.':'Answers stay in French: the French is what is being tested.'):esc(lang==='es'?'Elige la respuesta correcta.':'Choose the correct answer.')}</p>
   <div class="opts">${(it.p||[0,1,2,3]).map((k,d)=>{const o=q[1][k];let c='';if(a!=null){if(k===q[2])c='right';else if(k===a)c='wrong'}return `<button class="opt ${c}" data-opt="${k}" ${a!=null?'disabled':''}><span class="k">${'ABCD'[d]}</span><span>${esc(o)}${tx&&tx.o?`<small class="otr">${esc(tx.o[k])}</small>`:''}</span></button>`}).join('')}</div>
   ${a!=null?`<div class="fb ${a===q[2]?'good':'bad'}"><div class="v">${a===q[2]?'Bonne réponse !':nearMiss(it.tid,q[1][a])?'Presque !':'Pas tout à fait.'}</div><p>${a===q[2]?'':'Réponse : <b>'+esc(q[1][q[2]])+'</b>. '}${esc(q[3])}</p>${tx?`<p class="etr">${esc(tx.e)}</p>`:''}${a!==q[2]?trapHtml(it.tid,q[1][a]):''}</div>`:''}
   <div class="qact">${t.ph?`<button class="back" data-fiche="${t.id}">Voir la fiche</button>`:"<span></span>"}${a!=null?`<button class="btn btn-t" id="next">${cur.i+1<n?'Question suivante →':'Voir mon résultat'}</button>`:`<span class="kbd">Raccourcis : touches 1 à 4</span>`}</div></div>`;}

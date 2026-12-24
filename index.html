@@ -59,12 +59,12 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=2"></script>
-<script src="data.js?v=4"></script>
-<script src="common.js?v=3"></script>
+<script src="data.js?v=5"></script>
+<script src="common.js?v=5"></script>
 <script>
 {
 const view = v => { for (const s of ["code","who","live"]) $("#v-"+s).hidden = s !== v; };
-let session = null, me = null, lang = "off", channel = null;
+let session = null, me = null, lang = "off", channel = null, chat = null, lastProg = "";
 const answered = {};   // clé de question -> index choisi
 let quiz = null;       // quiz autonome en cours : { id, items, i, ans }
 try { lang = localStorage.getItem("fc-lang") || "off"; } catch (e) {}
@@ -109,6 +109,16 @@ async function join(){
   if (error && error.code !== "23505") { try { localStorage.removeItem("fc-me"); } catch (e) {} me = null; $("#who-err").textContent = "Profil introuvable, choisis ton prénom à nouveau."; await showWho(); return; }
   $("#hello").textContent = "Bonjour " + me.name + " !";
   view("live"); render(); subscribe();
+  if (chat) chat.destroy();
+  chat = makeChat({ sessionId: session.id, me: { id: me.id, name: me.name }, role: "eleve" });
+  setTimeout(() => prog({ state: "connecte" }), 800);
+}
+// Avancement envoyé au prof en temps réel (n'est pas enregistré)
+function prog(p){
+  if (!chat || !me) return;
+  const msg = { sid: me.id, name: me.name, at: Date.now(), ...p };
+  const sig = JSON.stringify({ ...msg, at: 0 }); if (sig === lastProg) return; lastProg = sig;
+  chat.sendProgress(msg);
 }
 
 function subscribe(){
@@ -130,9 +140,10 @@ function render(){
   const c = session.current;
   const st = $("#stage");
   if (!session.active) { st.innerHTML = '<div class="wait"><h2>Cours terminé</h2><p class="muted">Merci et à bientôt !</p></div>'; return; }
-  if (!c) { st.innerHTML = '<div class="wait"><h2>En attente de ton prof <span class="dot"></span></h2><p class="muted">La question s\'affichera ici automatiquement.</p></div>'; return; }
+  if (!c) { prog({ state: "attente" }); st.innerHTML = '<div class="wait"><h2>En attente de ton prof <span class="dot"></span></h2><p class="muted">La question s\'affichera ici automatiquement.</p></div>'; return; }
   if (c.mode === "push") {
     const key = c.n + "|" + qid(c.bank, c.i);
+    prog({ state: answered[key] != null ? "repondu" : "lit", push: c.n, q: qOf(c.bank, c.i)[0] });
     st.innerHTML = `<div class="meta"><span>${esc(bankById(c.bank)?.t || "")}</span><span>Question ${c.n}</span></div>` +
       questionHtml(c.bank, c.i, c.perm, { choice: answered[key] ?? null, reveal: !!c.reveal, lang });
     st.onclick = e => { const b = e.target.closest("[data-opt]"); if (!b || answered[key] != null) return;
@@ -143,9 +154,11 @@ function render(){
     if (!quiz || quiz.id !== c.id) quiz = { id: c.id, items: c.items, i: 0, ans: [] };
     if (quiz.i >= quiz.items.length) {
       const s = quiz.ans.filter((a, k) => a === qOf(quiz.items[k].b, quiz.items[k].i)[2]).length;
+      prog({ state: "fini", quiz: quiz.id, score: s, total: quiz.items.length });
       st.innerHTML = `<div class="wait"><div class="score">${s}/${quiz.items.length}</div><p>${s === quiz.items.length ? "Parfait !" : s >= quiz.items.length * .6 ? "Bien joué." : "On retravaille ça ensemble."}</p><p class="muted">Ton prof voit tes résultats.</p></div>`; return;
     }
     const it = quiz.items[quiz.i], a = quiz.ans[quiz.i];
+    prog({ state: a != null ? "repondu" : "lit", quiz: quiz.id, n: quiz.i + 1, total: quiz.items.length, q: qOf(it.b, it.i)[0], ok: a != null ? a === qOf(it.b, it.i)[2] : null });
     st.innerHTML = `<div class="meta"><span>${esc(c.title || "Quiz")}</span><span>${quiz.i + 1} / ${quiz.items.length}</span></div>` +
       questionHtml(it.b, it.i, it.p, { choice: a ?? null, reveal: a != null, lang }) +
       (a != null ? `<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn btn-t" id="qnext">${quiz.i + 1 < quiz.items.length ? "Question suivante →" : "Voir mon résultat"}</button></div>` : "");
@@ -161,7 +174,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.lang) setLang(b.dataset.lang);
   if (b.dataset.sid) { me = { id: b.dataset.sid, name: b.dataset.sname }; join(); }
-  if (b.id === "switch") { try { localStorage.removeItem("fc-me"); } catch (e) {} me = null; showWho(); }
+  if (b.id === "switch") { try { localStorage.removeItem("fc-me"); } catch (e) {} if (chat) { chat.destroy(); chat = null; } me = null; showWho(); }
 });
 $("#code-form").addEventListener("submit", e => { e.preventDefault(); $("#code-err").textContent = ""; loadSession($("#code-in").value); });
 $("#new-form").addEventListener("submit", e => { e.preventDefault(); $("#who-err").textContent = ""; createStudent($("#new-in").value); });
