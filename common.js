@@ -20,6 +20,11 @@ function trapOf(bank, optText) { return TRAPS.find(t => t[0] === bank && t[1] ==
 // Réponse fausse mais dont le sens est correct (pas la bonne façon de le dire)
 function isNear(bank, optText) { const t = trapOf(bank, optText); return !!(t && t[5]); }
 
+// Exemples d'utilisation (expr.js), affichés une fois la correction visible
+function exprCard(x,label,lang){const t=lang==='es'?['Español',x[7]]:lang==='en'?['English',x[6]]:null;
+  return `<details class="xp"><summary>${esc(label||x[1])}<span class="xreg">${XREG[x[3][0]]}${x[3][1]?' · très courant':''}</span></summary><div class="xb">${label?`<p style="margin:0 0 6px;font-weight:700">${esc(x[1])}</p>`:''}<ul class="xl">${x[4].map(e=>`<li><span>${esc(e)}</span>${sayBtn(e)}</li>`).join('')}</ul><p class="xtip"><b>Astuce :</b> ${esc(x[5])}</p>${t?`<p class="xtr">${t[0]} : ${esc(t[1])}</p>`:''}</div></details>`;}
+function exprBox(bank, i, lang) { const x = bank === "parle" && EXPR.find(x => x[0].includes(i)); return x ? exprCard(x, "Voir 3 exemples d'utilisation", lang) : ""; }
+
 // Rendu d'une question. state = { choice (index d'origine ou null), reveal (bool), lang }
 function questionHtml(bank, i, perm, state) {
   const q = qOf(bank, i); if (!q) return "<p>Question introuvable.</p>";
@@ -40,9 +45,9 @@ function questionHtml(bank, i, perm, state) {
     const near = !!(trap && trap[5]);
     fb = `<div class="fb ${ok ? "good" : "bad"}"><div class="v">${ok ? "Bonne réponse !" : near ? "Presque !" : "Pas tout à fait."}</div>
       <p>${ok ? "" : "Réponse : <b>" + esc(q[1][q[2]]) + "</b>. "}${esc(q[3])}</p>${tx ? `<p class="etr">${esc(tx.e)}</p>` : ""}
-      ${trap ? `<p class="${near ? "sens" : "trap"}"><b>${near ? "Le sens est correct, ce n'est juste pas la bonne façon de le dire." : "Piège :"}</b> ${esc(trap[2])}${state.lang !== "off" ? `<span class="etr"> ${esc(state.lang === "es" ? trap[4] : trap[3])}</span>` : ""}</p>` : ""}</div>`;
+      ${trap ? `<p class="${near ? "sens" : "trap"}"><b>${near ? "Le sens est correct, ce n'est juste pas la bonne façon de le dire." : "Piège :"}</b> ${esc(trap[2])}${state.lang !== "off" ? `<span class="etr"> ${esc(state.lang === "es" ? trap[4] : trap[3])}</span>` : ""}</p>` : ""}${exprBox(bank, i, state.lang)}</div>`;
   } else if (state.reveal && !answered) {
-    fb = `<div class="fb"><p>Réponse : <b>${esc(q[1][q[2]])}</b>. ${esc(q[3])}</p></div>`;
+    fb = `<div class="fb"><p>Réponse : <b>${esc(q[1][q[2]])}</b>. ${esc(q[3])}</p>${exprBox(bank, i, state.lang)}</div>`;
   } else if (answered) {
     fb = `<p class="sent">Réponse envoyée ✓</p>`;
   }
@@ -78,6 +83,13 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(
 .fb{margin-top:14px;border-radius:12px;padding:14px 16px;background:var(--surf2);border:1px solid var(--line)}
 .fb .v{font-family:Archivo,sans-serif;font-weight:800;font-size:21px}.fb.good .v{color:var(--ok)}.fb.bad .v{color:var(--bad)}.fb p{margin:4px 0 0}
 .trap{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--tomsoft);border-left:4px solid var(--tom)}.trap b{color:var(--tom)}.sens{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--oksoft);border-left:4px solid var(--ok)}.sens b{color:var(--ok)}
+.xp{background:var(--surf);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.xp>summary{list-style:none;cursor:pointer;padding:12px 16px;min-height:48px;display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;font-weight:700;font-size:17px}
+.xp>summary::-webkit-details-marker{display:none}.xp>summary::after{content:"+";margin-left:auto;color:var(--tom);font-size:22px;line-height:1}.xp[open]>summary::after{content:"–"}
+.xb{padding:0 16px 14px}.xreg{font-size:13px;font-weight:600;color:var(--muted)}
+.xl{list-style:none;margin:0;padding:0}.xl li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.xl .say{grid-row:auto}
+.xtip{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--oksoft)}.xtr{margin:8px 0 0;color:var(--muted);font-size:14.5px}
+.fb .xp,.rv .xp{margin:12px 0 0}.fb .xp>summary,.rv .xp>summary{font-size:15.5px}
 .sent{margin-top:14px;color:var(--ok);font-weight:700}
 .err{color:var(--bad);font-weight:600}
 .qrow{display:flex;gap:10px;align-items:flex-start}.qrow .qt{flex:1}
