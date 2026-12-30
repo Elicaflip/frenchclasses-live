@@ -10,7 +10,7 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const qOf = (bank, i) => { const b = bankById(bank); return b ? b.q[i] : null; };
 const qid = (bank, i) => bank + ":" + i;
 
-// Traduction : "off", "en" ou "es". La question n'est traduite qu'une fois la réponse donnée (qSense, i18n.js).
+// Traduction : "off", "en" ou "es". La traduction de la question est sous la question (qAsk, i18n.js).
 function xlOf(bank, i, lang) {
   const r = XL[bank] && XL[bank][i];
   if (!r || lang === "off") return null;
@@ -42,7 +42,7 @@ function questionHtml(bank, i, perm, state) {
     return `<button class="opt ${c}" data-opt="${k}" ${answered ? "disabled" : ""}><span class="k">${"ABCD"[d]}</span><span>${esc(q[1][k])}${t}</span></button>`;
   }).join("");
   let fb = "";
-  const sense = tx ? qSense(bank, i, tx.q) : "", senseP = sense ? `<p class="etr qsense"><b>${L("Sens de la question :")}</b> ${esc(sense)}</p>` : "";
+  const ask = tx ? qAsk(bank, i, tx.q) : "", sense = tx ? qSense(bank, i, tx.q) : "", senseP = QH[bank] && QH[bank][i] && sense ? `<p class="etr qsense"><b>${L("Sens de la question :")}</b> ${esc(sense)}</p>` : "";
   if (state.reveal && answered) {
     const ok = state.choice === q[2];
     const trap = !ok ? trapOf(bank, q[1][state.choice]) : null;
@@ -55,7 +55,7 @@ function questionHtml(bank, i, perm, state) {
   } else if (answered) {
     fb = `<p class="sent">${L("Réponse envoyée ✓")}</p>`;
   }
-  return `<div class="qrow"><p class="qt">${esc(q[0])}</p>${sayBtn(q[0])}</div><div class="opts">${opts}</div>${fb}`;
+  return `<div class="qrow"><p class="qt">${esc(q[0])}</p>${sayBtn(q[0])}</div>${ask ? `<p class="qask">${esc(ask)}</p>` : ""}<div class="opts">${opts}</div>${fb}`;
 }
 
 const CSS = `
@@ -94,6 +94,7 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(
 .xl{list-style:none;margin:0;padding:0}.xl li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.xl .say{grid-row:auto}
 .xtip{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--oksoft)}.xtr{margin:8px 0 0;color:var(--muted);font-size:14.5px}
 .fb .xp,.rv .xp{margin:12px 0 0}.fb .xp>summary,.rv .xp>summary{font-size:15.5px}
+.qask{color:var(--muted);font-size:16px;line-height:1.4;margin:-6px 0 14px}
 .fb .qsense{margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .sent{margin-top:14px;color:var(--ok);font-weight:700}
 .err{color:var(--bad);font-weight:600}

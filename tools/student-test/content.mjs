@@ -6,7 +6,7 @@ export function loadData(root) {
   const read = f => fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f), "utf8") : "";
   const html = read("app.html"), cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b));
   const live = new Function(read("data.js") + "\n" + read("expr.js") + "\n;return {BANKS,XL,TRAPS,EXPR}")();
-  const i18n = read("i18n.js") ? new Function(read("i18n.js") + "\n;return {UI,QT,FT,XT,PT}")() : null;
+  const i18n = read("i18n.js") ? new Function(read("i18n.js") + "\n;return {UI,QT,QH,FT,XT,PT,qAsk,setLang:l=>{uiLang=l}}")() : null;
   const script = html.slice(html.indexOf("const T=["), html.indexOf("const $=s=>"));
   const app = new Function("lang", "document", "st", "esc", "sayBtn", script + "\n;return {T,LV,PARLE,ARGOT,M,PG,TRAPS,EXPR,XL,XCAT}")("en", { addEventListener() {} }, {}, String, () => "");
   const fr = [], en = [], es = [];
@@ -32,6 +32,7 @@ export function checkContent(d) {
     b.q.forEach((q, i) => {
       const w = `${b.id}:${i} ${q[0]}`, x = d.XL[b.id]?.[i];
       if (a?.q[i]?.[0] !== q[0]) bad(w, "question différente entre app.html et data.js");
+      const xa = d.app.XL[b.id]?.[i]; if (xa && x && JSON.stringify([xa[1], xa[2], xa[4], xa[5]]) !== JSON.stringify([x[1], x[2], x[4], x[5]])) bad(w, "traduction différente entre app.html et data.js");
       if (seen.has(q[0])) bad(w, "question en double"); seen.add(q[0]);
       if (q[1].length !== 4 || new Set(q[1]).size !== 4) bad(w, "il faut 4 réponses différentes");
       if (!(q[2] >= 0 && q[2] < 4)) bad(w, "bonne réponse mal indiquée");
@@ -39,6 +40,9 @@ export function checkContent(d) {
       for (const o of [x?.[1], x?.[4]]) if (o && (o.length !== 4 || new Set(o).size !== 4)) bad(w, "traductions des réponses incomplètes ou en double");
       const qt = d.i18n?.QT[b.id]?.[i], own = x && x[0] && x[0] !== q[0] && x[3] && x[3] !== q[0];
       if (!own && !has(qt)) bad(w, "le sens de la question n'est traduit nulle part");
+      // Avant la réponse : la question est traduite, mais elle ne doit pas contenir la bonne réponse
+      for (const [l, o, own1] of [["en", x?.[1], x?.[0]], ["es", x?.[4], x?.[3]]]) { if (!d.i18n?.qAsk) break; d.i18n.setLang(l); const s = d.i18n.qAsk(b.id, i, own1), n = t => " " + t.toLowerCase().replace(/«[^»]*»/g, " ").replace(/[^\p{L}\d]+/gu, " ").trim() + " ";
+        if (!s || s === q[0]) bad(w, `question pas traduite avant la réponse (${l})`); else if (o && n(o[q[2]]).trim() && n(s).includes(n(o[q[2]]))) bad(w, `la traduction donne la réponse (${l}) : ${s}`); }
     });
   }
   d.EXPR.forEach((e, i) => { const t = d.i18n?.XT[i];

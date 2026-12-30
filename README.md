@@ -17,7 +17,7 @@ Seuls le prénom de l'élève et ses réponses sont enregistrés. Les élèves n
 
 Les questions viennent de `data.js`, généré à partir de l'appli frenchclasses (situations, niveaux A1 à B2, français parlé, argot).
 
-Les traductions (interface, fiches, sens des questions, exemples) sont dans `i18n.js`, en anglais et en espagnol.
+Les traductions (interface, fiches, questions, exemples) sont dans `i18n.js`, en anglais et en espagnol.
 
 ## Élève-testeur
 `node tools/student-test/run.mjs` parcourt tout le site comme un élève débutant anglophone puis hispanophone, avec une fausse base de données, et liste ce qui le bloque. L'agent `.claude/agents/student-tester.md` s'en sert pour trouver les problèmes, les corriger et écrire de nouvelles leçons.

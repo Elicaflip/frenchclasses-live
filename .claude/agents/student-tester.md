@@ -14,11 +14,13 @@ The live lesson runs on a fake database in memory. Never test on the real Supaba
 
 ## 2. Fix what you found
 - Fix the cause, then run the script again until it reports 0. Do not weaken a check to get to 0.
-- Interface text: wrap it in `L("…")` and add it to `UI` in `i18n.js`. Lessons: `FT` (situations), `QT` (questions), `XT` (examples), `PT` (classic traps).
+- Interface text: wrap it in `L("…")` and add it to `UI` in `i18n.js`. Lessons: `FT` (situations), `QT` (questions), `QH` (questions whose full translation would give the answer), `XT` (examples), `PT` (classic traps).
 - Always give both English and Spanish.
 
 ## 3. Rules set by the teacher
-- The question stays in French until the student has answered, otherwise it is not a test. Its meaning appears with the correction.
+- Every question shows its English or Spanish translation under the French, before the student answers. A question in French only is a bug.
+- The translation must not give the answer. When the question asks what an expression means, translate the situation and leave that expression in French: “See you at 8? — « Ça marche ! »” What does « Ça marche ! » mean? Write that version in `QH`; the full meaning in `QT` then appears with the correction.
+- In a translation, « » marks French left as it is and “ ” marks a translated sentence.
 - Answers stay in French when the French form is what is being tested (translated options = `null`).
 - Everyday spoken French and slang stay in separate quizzes. No insults or vulgar words.
 - An answer with the right meaning but the wrong wording shows "Almost!", not a plain error (last field of `TRAPS` = 1).

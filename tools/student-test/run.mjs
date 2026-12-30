@@ -51,7 +51,8 @@ const readScreen = () => {
     const near = []; let a = e;
     if (e.parentElement) near.push([...e.parentElement.children].filter(x => x !== e && vis(x)).map(own).filter(Boolean)); // juste à côté
     for (let i = 0; i < 4 && a && a !== document.body; i++, a = a.parentElement) { if (a.innerText.length > 700) break; near.push([...a.querySelectorAll("*")].concat(a).filter(x => x !== e && vis(x)).map(own).filter(Boolean)); }
-    for (const t of texts) out.push({ t, near: [...new Set(near.flat())], test: !!e.closest(".opts,.qt,.fb p>b,.rv .c,.rv .y") || (e.closest(".rv") && e.tagName === "H4"), tag: e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.split(" ")[0] : "") });
+    const noask = e.matches(".qt") && !e.closest(".qrow").parentElement.querySelector(".qask");
+    for (const t of texts) out.push({ t, noask, near: [...new Set(near.flat())], test: !!e.closest(".opts,.qt,.fb p>b,.rv .c,.rv .y") || (e.closest(".rv") && e.tagName === "H4"), tag: e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.split(" ")[0] : "") });
   }
   return { items: out, wide: document.documentElement.scrollWidth > innerWidth + 1 };
 };
@@ -76,9 +77,10 @@ await Promise.all(LANGS.map(async lang => {
     if (s.wide) wide.push({ lang, screen: name });
     for (const x of s.items) {
       total++;
+      if (x.noask) { stuck.push({ lang, screen: name, text: "Question sans traduction : " + x.t.slice(0, 140), el: x.tag }); continue; }
       const g = guess(x.t); if (g.l !== "fr" || g.m < .12) continue;
       if (sameWord[lang].has(x.t)) continue;       // s'écrit pareil dans les deux langues (« Quiz 1 · 5 questions »)
-      if (x.test) continue;                       // question ou réponse d'un quiz : en français exprès, sa traduction est sur la case
+      if (x.test) continue;                       // question ou réponse d'un quiz : la question est vérifiée par noask, la traduction d'une réponse est sur la case
       if (x.near.some(n => { const h = guess(n.replace(/«[^»]*»/g, " ")); return h.l === lang && h.m > .05; })) continue; // une traduction est juste à côté
       stuck.push({ lang, screen: name, text: x.t.slice(0, 160), el: x.tag });
     }
