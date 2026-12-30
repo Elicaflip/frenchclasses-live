@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>frenchclasses – Test de niveau</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Instrument+Sans:wght@400;600;700&display=swap">
+<style>
+.wrap{max-width:720px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.logo{color:inherit;text-decoration:none}
+.lang{display:flex;gap:4px;background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:4px}
+.lang button{border:0;background:none;border-radius:7px;padding:7px 11px;font-weight:600;font-size:14px;color:var(--muted);min-height:36px}
+.lang button[aria-pressed=true]{background:var(--slate);color:var(--chalk)}
+#v-intro h1{font-size:clamp(30px,8vw,42px)}
+#v-intro ul{padding-left:20px;margin:14px 0}#v-intro li{margin:6px 0}
+.starts{display:grid;gap:8px;margin-top:10px}
+.starts .btn{justify-content:flex-start;min-height:54px;font-size:17px}
+label{font-weight:700;display:block;margin:18px 0 6px}
+.prog{height:8px;background:var(--surf2);border-radius:4px;overflow:hidden;margin-bottom:14px}.prog i{display:block;height:100%;background:var(--tom)}
+.play{width:100%;min-height:64px;font-size:18px;margin-bottom:14px}.play svg{width:26px;height:26px}
+.under{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.under .btn{flex:1 1 150px}
+/* Au doigt, le survol reste sur la case touchée : la question suivante aurait l'air déjà répondue */
+@media(hover:none){.opt:hover:not(:disabled){border-color:var(--line)}}
+.cor>summary{cursor:pointer;font-weight:600;list-style-position:outside;margin-left:18px}.cor>summary small{display:block;color:var(--bad);font-weight:600}.cor[open]>summary{margin-bottom:14px}
+.lv{font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:clamp(34px,11vw,60px);line-height:1.05;color:var(--tom);margin:4px 0 8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="app.html">french<i>classes</i></a>
+    <div class="lang" role="group" aria-label="Langue">
+      <button data-lang="en" aria-pressed="false">English</button>
+      <button data-lang="es" aria-pressed="false">Español</button>
+      <button data-lang="off" aria-pressed="false">Français</button>
+    </div>
+  </div>
+  <section id="v-intro" class="box" hidden>
+    <h1>Test de niveau</h1>
+    <p>Trouve ton niveau de français et les points à travailler.</p>
+    <ul>
+      <li>Le test s'adapte à tes réponses : le plus souvent, entre 20 et 40 questions.</li>
+      <li>Si tu ne sais pas, dis-le : ne réponds pas au hasard. Les corrections viennent à la fin.</li>
+      <li>Prépare le son : il y a des phrases à écouter.</li>
+    </ul>
+    <label for="name">Ton prénom</label>
+    <input id="name" maxlength="40" autocomplete="off" style="width:100%">
+    <p class="muted" style="font-size:14px;margin:6px 0 0">Ton prof verra ton résultat. Laisse vide pour faire le test sans rien enregistrer.</p>
+    <h2 style="font-size:21px;margin-top:22px">Où en es-tu en français ?</h2>
+    <p class="muted" style="font-size:14px;margin:4px 0 0">Choisis au plus proche : le test corrige si tu te trompes.</p>
+    <div class="starts">
+      <button class="btn btn-s" data-start="A1">Je débute</button>
+      <button class="btn btn-s" data-start="A2">Je me débrouille un peu</button>
+      <button class="btn btn-s" data-start="B1">Je parle déjà bien</button>
+    </div>
+  </section>
+  <section id="v-test" class="box" hidden></section>
+  <section id="v-res" hidden></section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=2"></script>
+<script src="data.js?v=5"></script>
+<script src="expr.js?v=1"></script>
+<script src="i18n.js?v=3"></script>
+<script src="niveau.js?v=1"></script>
+<script src="common.js?v=9"></script>
+<script>
+{
+// S = test en cours, gardé dans l'onglet pour survivre à un rechargement
+// { name, oral, todo: [questions à venir], perm, rows: [{ i, ok, c }], check: étape de confirmation, done, sent }
+let S = null, lang = "", retry = null;
+const get = (s, k) => { try { return s.getItem(k); } catch (e) { return null; } };
+const keep = () => { try { sessionStorage.setItem("fc-niveau", JSON.stringify(S)); } catch (e) {} };
+const view = v => { for (const s of ["intro", "test", "res"]) $("#v-" + s).hidden = s !== v; };
+
+lang = get(localStorage, "fc-langue") || "";
+if (!lang) { try { lang = JSON.parse(get(localStorage, "fo-state") || "{}").lang || ""; } catch (e) {} if (lang === "fr") lang = "off"; }
+if (!lang) lang = browserLang() === "fr" ? "off" : browserLang();
+function setLang(l, silent) {
+  lang = l; if (!silent) try { localStorage.setItem("fc-langue", l); } catch (e) {}
+  setUiLang(l === "off" ? "fr" : l);
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === l));
+  render();
+}
+
+// Le navigateur a des voix, mais aucune en français : les questions d'écoute n'auraient pas de sens
+const canListen = () => { if (!window.speechSynthesis) return false; const v = speechSynthesis.getVoices() || []; return !v.length || !!frVoice(); };
+
+function start(lv) {
+  S = { name: $("#name").value.trim().replace(/\s+/g, " "), oral: canListen(), todo: [], rows: [], check: false, done: false, sent: "" };
+  S.todo = nivBlock(lv, S.oral); perm(); keep(); render(); window.scrollTo(0, 0);
+}
+const perm = () => { S.perm = shuffle([0, 1, 2, 3]); };
+function advance() {
+  if (!S.todo.length && !S.check) {
+    const lv = nivNext(S.rows);
+    if (lv) S.todo = nivBlock(lv, S.oral);
+    else { S.check = true; S.todo = nivConfirm(S.rows); }
+  }
+  if (!S.todo.length) { S.done = true; keep(); render(); window.scrollTo(0, 0); send(); return; }
+  perm(); keep(); render(); window.scrollTo(0, 0);
+}
+function answer(k) { // k = numéro de la réponse, null = je ne sais pas
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  const i = S.todo.shift(), q = NIV_BANK.q[i];
+  S.rows.push({ i, ok: k === q[2], c: k == null ? NIV_IDK : q[1][k] }); advance();
+}
+function mute() { // pas de son : l'écoute sort du test, elle ne compte pas comme une erreur
+  const oral = i => NIV_BANK.q[i][4].sk === "oral";
+  S.oral = false; S.todo = S.todo.filter(i => !oral(i)); S.rows = S.rows.filter(r => !oral(r.i)); advance();
+}
+
+async function send() {
+  if (S.sent === "ok" || S.sent === "wait") return;
+  if (!S.name) { S.sent = "none"; keep(); return render(); }
+  S.sent = "wait"; render();
+  let ok = false;
+  try { if (sb) ok = await store(); } catch (e) {}
+  S.sent = ok ? "ok" : "ko"; keep(); render();
+}
+async function store() {
+  let { data: me } = await sb.from("students").select("id,name").eq("name", S.name).maybeSingle();
+  if (!me) ({ data: me } = await sb.from("students").insert({ name: S.name }).select("id,name").single());
+  if (!me) return false;
+  // Un seul envoi : toutes les lignes d'un même test ont la même date, c'est ce qui les regroupe chez le prof
+  const { error } = await sb.from("answers").insert(S.rows.map(r => ({ student_id: me.id, bank: "niveau", qid: qid("niveau", r.i), question: NIV_BANK.q[r.i][0], choice: r.c, correct: r.ok })));
+  return !error;
+}
+
+function render() {
+  if (!S) return view("intro");
+  if (S.done) return renderRes();
+  view("test");
+  const i = S.todo[0], q = NIV_BANK.q[i], m = q[4], tx = xlOf("niveau", i, lang), n = S.rows.length + 1;
+  // Le nombre total dépend des réponses : la barre avance toujours mais ne promet pas de fin exacte
+  $("#v-test").innerHTML = `<div class="row muted" style="justify-content:space-between;font-size:14px;margin-bottom:6px"><span>${L("Question")} ${n}</span><span>${esc(nivSkill(m.sk))}</span></div>
+    <div class="prog"><i style="width:${Math.round(100 * (1 - Math.pow(.93, n)))}%"></i></div>
+    ${S.check ? `<p class="muted" style="margin:0 0 12px">${L("Quelques questions de plus pour vérifier tes points faibles")}</p>` : ""}
+    <div class="qrow"><p class="qt">${esc(q[0])}</p></div>${tx ? `<p class="qask">${esc(tx.q)}</p>` : ""}
+    ${m.audio ? `<button type="button" class="btn btn-s play" data-say="${esc(m.audio)}">${SAY_ICON} ${L("Écouter la phrase")}</button>` : ""}
+    ${tx && !tx.o ? `<p class="muted" style="font-size:14px;margin:0 0 10px">${L("Les réponses restent en français : c'est le français qu'on évalue.")}</p>` : ""}
+    <div class="opts">${S.perm.map((k, d) => `<button class="opt" data-opt="${k}"><span class="k">${"ABCD"[d]}</span><span>${esc(q[1][k])}${tx && tx.o ? `<small class="otr">${esc(tx.o[k])}</small>` : ""}</span></button>`).join("")}</div>
+    <div class="under"><button class="btn btn-g" id="idk">${L("Je ne sais pas")}</button>${m.audio ? `<button class="btn btn-g" id="mute">${L("Je n'entends rien")}</button>` : ""}</div>`;
+}
+
+const SENT = { wait: "Envoi du résultat à ton prof…", ok: "Résultat envoyé à ton prof ✓", ko: "Résultat non envoyé. Copie-le et colle-le dans le chat Preply.", none: "Résultat non enregistré, car tu n'as pas donné de prénom." };
+function renderRes() {
+  view("res");
+  const r = nivResult(S.rows), bad = S.rows.filter(x => !x.ok);
+  $("#v-res").innerHTML = `<div class="box"><p class="muted" style="margin:0">${esc(S.name ? S.name + " · " : "")}${L("Ton niveau estimé")}</p><div class="lv">${esc(nivTitle(r))}</div>
+      <p class="${S.sent === "ko" ? "err" : S.sent === "ok" ? "sent" : "muted"}" style="margin:0 0 12px" aria-live="polite">${L(SENT[S.sent] || "")}</p>
+      <div class="row"><button class="btn btn-t" id="copy">${L("Copier le résultat pour mon prof")}</button>${S.sent === "ko" ? `<button class="btn btn-g" id="resend">${L("Réessayer l'envoi")}</button>` : ""}<a class="btn btn-g" href="app.html" style="color:inherit;text-decoration:none">${L("Réviser →")}</a><button class="btn btn-g" id="again">${L("Refaire le test")}</button></div>
+      <p id="copied" class="sent" style="margin:8px 0 0" aria-live="polite"></p><textarea id="sum" readonly hidden style="width:100%;min-height:180px;margin-top:8px;font:inherit"></textarea>
+      <p class="muted" style="font-size:14px;margin:8px 0 0">${L("Ce test mesure la compréhension, la grammaire et le vocabulaire. Il ne mesure pas comment tu parles : ton prof l'évaluera en cours.")}${S.oral ? "" : " " + L("L'écoute n'a pas été mesurée, car le son ne marchait pas.")}</p></div>
+    <div class="box"><h2 style="font-size:22px;margin-bottom:10px">${L("Tes points faibles et tes points forts")}</h2>${nivHtml(r)}</div>
+    <h2 style="font-size:22px;margin:22px 0 10px">${L("Corrections")}</h2>
+    ${bad.length ? bad.map(x => { const k = NIV_BANK.q[x.i][1].indexOf(x.c); const t = xlOf("niveau", x.i, lang), a = NIV_BANK.q[x.i][4].audio;
+      return `<details class="box cor"><summary>${esc(a ? "« " + a + " »" : NIV_BANK.q[x.i][0])}<small>✗ ${esc(k < 0 ? L(NIV_IDK) : x.c)}${k >= 0 && t && t.o ? ` (${esc(t.o[k])})` : ""}</small></summary>${questionHtml("niveau", x.i, null, { choice: k < 0 ? null : k, reveal: true, lang }).replace(/data-opt="\d"/g, "disabled")}</details>`; }).join("") : `<p>${L("Aucune erreur, bravo !")}</p>`}`;
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.lang) return setLang(b.dataset.lang);
+  if (b.dataset.start) return start(b.dataset.start);
+  if (b.dataset.opt != null && S && !S.done) return answer(+b.dataset.opt);
+  if (b.id === "idk") return answer(null);
+  if (b.id === "mute") return mute();
+  if (b.id === "resend") return send();
+  if (b.id === "again") { $("#name").value = S.name; S = null; keep(); render(); window.scrollTo(0, 0); }
+  if (b.id === "copy") {
+    const txt = nivText(nivResult(S.rows), S.name), show = () => { const t = $("#sum"); t.hidden = false; t.value = txt; t.select(); };
+    try { navigator.clipboard.writeText(txt).then(() => { $("#copied").textContent = L("Copié : colle-le dans le chat Preply."); }, show); } catch (err) { show(); }
+  }
+});
+
+try { S = JSON.parse(get(sessionStorage, "fc-niveau") || "null"); } catch (e) {}
+if (S && S.sent === "wait") S.sent = "ko"; // rechargé pendant l'envoi
+try { $("#name").value = JSON.parse(get(localStorage, "fc-me") || "{}").name || ""; } catch (e) {}
+i18nScan(document.body); setLang(lang, true);
+}
+</script>
+</body>
+</html>

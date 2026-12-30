@@ -98,12 +98,20 @@ await Promise.all(LANGS.map(async lang => {
   for (const id of data.situations) await step("Fiche " + id, async () => { await tap(`[data-fiche="${id}"]`); await page.evaluate(() => document.querySelectorAll("#fiche details").forEach(d => d.open = true)); await look("Fiche " + id); await tap("#v-fiche [data-go=home]"); });
   // Un débutant se trompe : il répond toujours la 1re case, et lit chaque correction
   const quiz = async (name, open) => step(name, async () => { await open(); for (let k = 0; k < 40; k++) { await look(name + ", question"); await tap("#v-quiz .opt"); await page.evaluate(() => document.querySelectorAll(".fb details").forEach(d => d.open = true)); await look(name + ", correction"); await tap("#next"); if (await page.locator("#v-res").isVisible()) break; } await look(name + ", résultat"); await tap("#v-res [data-go=home]"); });
-  await quiz("Test de niveau", () => tap("#lvl-test"));
   for (const l of ["A1", "A2", "B1", "B2"]) await quiz("Quiz " + l, () => tap(`[data-level="${l}"]`));
   await quiz("Quiz français parlé", () => tap("[data-parle]"));
   await quiz("Quiz argot", () => tap("[data-argot]"));
   await quiz("Quiz mélangé", () => tap("#mix-btn"));
   await step("Mes erreurs", async () => { const b = page.locator("#err-btn"); if (await b.isDisabled()) throw new Error("bouton Revoir mes erreurs inactif après des erreurs"); });
+
+  // --- L'élève passe le test de niveau (niveau.html), en se trompant puis en répondant juste ---
+  for (const [who, lv, good] of [["débutant", "A1", false], ["avancé", "B1", true]]) await step("Niveau, " + who, async () => {
+    await page.evaluate(() => sessionStorage.clear()); await page.goto(BASE + "app.html"); await tap("#lvl-test"); await page.locator("#v-intro").waitFor({ state: "visible", timeout: 4000 });
+    await look("Niveau, accueil"); await page.fill("#name", "Robot testeur"); await tap(`[data-start="${lv}"]`);
+    for (let k = 0; k < 60 && await page.locator("#v-test").isVisible(); k++) { await look("Niveau, " + who + ", question"); if (good) await tap('#v-test [data-opt="0"]'); else if (k % 3) await tap("#idk"); else await tap('#v-test [data-opt="1"]'); }
+    await page.locator("#v-res .sent").first().waitFor({ state: "visible", timeout: 4000 }); await page.evaluate(() => document.querySelectorAll("#v-res details").forEach(d => d.open = true)); await look("Niveau, " + who + ", résultat");
+    const got = await page.evaluate(() => ({ lv: document.querySelector(".lv").textContent, n: window.__db.answers.length })), want = good ? /^B2/ : /A1/;
+    if (!want.test(got.lv) || !got.n) throw new Error("résultat inattendu " + JSON.stringify(got)); });
 
   // --- L'élève suit un cours en direct (index.html) ---
   await step("Direct, sans code", async () => { await page.goto(BASE + "index.html"); if (await page.locator(`.lang [data-lang="${lang}"]`).getAttribute("aria-pressed") !== "true") { stuck.push({ lang, screen: "Direct, sans code", text: "La page ne s'ouvre pas dans la langue de l'élève", el: "langue" }); await tap(`[data-lang="${lang}"]`); } await look("Direct, sans code"); await page.fill("#code-in", "ZZZZ"); await tap("#code-form button"); await page.waitForTimeout(80); await look("Direct, mauvais code"); });

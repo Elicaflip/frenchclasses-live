@@ -6,6 +6,8 @@ Outil de cours en direct : l'élève ouvre un lien, clique sur son prénom (ou l
 - `index.html` : la page élève. Lien à envoyer : `…/index.html?s=CODE`.
 - `prof.html` : le tableau du prof (connexion par email et mot de passe Supabase).
 
+- `niveau.html` : le test de niveau, à envoyer à un élève. Il donne un niveau (A1 à B2) et les points faibles, enregistrés dans la fiche de l'élève (`prof.html`, onglet Élèves). Questions et calcul dans `niveau.js`.
+
 ## Installation
 1. Créer un projet Supabase et exécuter `schema.sql` dans SQL Editor.
 2. Créer le compte prof dans Authentication > Users.

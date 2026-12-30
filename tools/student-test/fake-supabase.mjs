@@ -7,7 +7,7 @@ export const FAKE_SUPABASE = `(() => {
   window.__fin = () => { db.sessions[0] = { ...db.sessions[0], active: false }; onSession && onSession({ new: db.sessions[0] }); };
   const from = t => { let rows = db[t].slice(), one = false; const q = {
     select: () => q, order: () => q, limit: () => q, eq: (k, v) => { rows = rows.filter(r => r[k] === v); return q; },
-    insert: v => { const r = { id: t + (db[t].length + 1), ...v }; db[t].push(r); rows = [r]; return q; },
+    insert: v => { rows = [].concat(v).map(x => { const r = { id: t + (db[t].length + 1), ...x }; db[t].push(r); return r; }); return q; },
     single: () => { one = true; return q; }, maybeSingle: () => { one = true; return q; },
     then: (ok, ko) => Promise.resolve({ data: one ? rows[0] || null : rows, error: null }).then(ok, ko) }; return q; };
   const channel = () => { const c = { on: (type, f, cb) => { if (type === "postgres_changes" && f.table === "sessions") onSession = cb; return c; }, subscribe: () => c, send: () => {} }; return c; };

@@ -5,7 +5,8 @@ const sb = (window.supabase && SUPABASE_URL.startsWith("http"))
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const $ = s => document.querySelector(s);
-const bankById = id => BANKS.find(b => b.id === id);
+// Le test de niveau (niveau.js) n'est pas dans BANKS : le prof ne doit pas pouvoir envoyer ses questions en cours
+const bankById = id => BANKS.find(b => b.id === id) || (id === "niveau" && typeof NIV_BANK !== "undefined" ? NIV_BANK : undefined);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const qOf = (bank, i) => { const b = bankById(bank); return b ? b.q[i] : null; };
 const qid = (bank, i) => bank + ":" + i;
@@ -55,7 +56,7 @@ function questionHtml(bank, i, perm, state) {
   } else if (answered) {
     fb = `<p class="sent">${L("Réponse envoyée ✓")}</p>`;
   }
-  return `<div class="qrow"><p class="qt">${esc(q[0])}</p>${sayBtn(q[0])}</div>${ask ? `<p class="qask">${esc(ask)}</p>` : ""}<div class="opts">${opts}</div>${fb}`;
+  return `<div class="qrow"><p class="qt">${esc(q[0])}</p>${sayBtn((q[4] && q[4].audio) || q[0])}</div>${ask ? `<p class="qask">${esc(ask)}</p>` : ""}<div class="opts">${opts}</div>${fb}`;
 }
 
 const CSS = `
@@ -113,6 +114,10 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(
 .chat-f{display:flex;gap:6px;padding:10px;border-top:1px solid var(--line)}.chat-f input{flex:1;min-width:0}
 .ovl{position:fixed;inset:0;background:#0008;z-index:60;display:grid;place-items:center;padding:16px}
 .ovl .box{width:min(680px,100%);max-height:90vh;overflow-y:auto;margin:0}
+.nvs{display:grid;gap:8px}.nvr{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:10px;padding:10px 12px}
+.nvr.weak{border-left-color:var(--bad)}.nvr.mid{border-left-color:light-dark(#c98a00,#f2c14e)}.nvr.good{border-left-color:var(--ok)}
+.nvt{font-size:14px;font-weight:700;color:var(--muted)}.weak .nvt{color:var(--bad)}.mid .nvt{color:light-dark(#8a5f00,#f2c14e)}.good .nvt{color:var(--ok)}
+.nvl{margin:6px 0 0;padding-left:20px;font-size:15px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 `;
 document.head.insertAdjacentHTML("beforeend", `<style>${CSS}</style>`);

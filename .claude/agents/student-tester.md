@@ -32,6 +32,8 @@ Ask for what is missing: language, level (A1 to B2), goal (work, travel, moving 
 - A question's number (`parle:31`) is stored with students' answers. Add at the end of a list, never reorder or delete.
 - `app.html` holds the lessons for self-study. `data.js` and `expr.js` hold the same content for live lessons. Change both; the script checks that they match.
 
+The level test has its own 72 questions in `niveau.js` (4 levels × 6 skills × 3). They are not in `BANKS`, so that they are never used as practice. Fix a text if needed, but never move or delete a question.
+
 ## 5. Put online
 - When a `.js` file changes, raise its `?v=` number in `app.html`, `index.html` and `prof.html`, or students keep the old version.
 - The site is published from `main`. The copy on Claude is made with `node tools/build-artifact.mjs out.html`.

@@ -274,7 +274,7 @@ const UI={
 // Accueil
 "On parle français, pour de vrai.":["Let's speak real French.","Hablemos francés de verdad."],
 "Choisis une situation : lis la fiche, entraîne-toi à l'oral, puis vérifie avec le quiz. Les traductions s'adaptent à ta langue.":["Pick a situation: read the lesson, practise out loud, then check yourself with the quiz. The French you learn stays in French, everything else is in your language.","Elige una situación: lee la ficha, practica en voz alta y comprueba con el quiz. El francés que aprendes queda en francés, todo lo demás está en tu idioma."],
-"Test de niveau · 20 questions":["Level test · 20 questions","Test de nivel · 20 preguntas"],
+"Trouver mon niveau":["Find my level","Descubrir mi nivel"],
 "Quiz mélangé · 10 questions":["Mixed quiz · 10 questions","Quiz mezclado · 10 preguntas"],
 "Revoir mes erreurs":["Review my mistakes","Repasar mis errores"],
 "Les pièges classiques":["Classic traps","Las trampas clásicas"],
@@ -344,8 +344,6 @@ const UI={
 "Voir la fiche":["See the lesson","Ver la ficha"],"Question suivante →":["Next question →","Siguiente pregunta →"],"Voir mon résultat":["See my result","Ver mi resultado"],"Raccourcis : touches 1 à 4":["Shortcuts: keys 1 to 4","Atajos: teclas 1 a 4"],
 "Parfait !":["Perfect!","¡Perfecto!"],"Bien joué.":["Well done.","Bien hecho."],"On retravaille ça ensemble.":["We'll work on this together.","Lo repasaremos juntos."],
 "Test de niveau":["Level test","Test de nivel"],"Quiz mélangé":["Mixed quiz","Quiz mezclado"],"Mes erreurs":["My mistakes","Mis errores"],
-"Niveau estimé :":["Estimated level:","Nivel estimado:"],"A1 à consolider":["A1, keep building the basics","A1, por consolidar"],
-"Un niveau est validé avec au moins 3 bonnes réponses sur 5, et les niveaux précédents aussi. Résultat indicatif, à confirmer à l'oral avec ton prof.":["You pass a level with at least 3 correct answers out of 5, once the levels below are passed too. This is only a guide, to be confirmed by speaking with your teacher.","Superas un nivel con al menos 3 respuestas correctas de 5, si también superas los anteriores. Es un resultado orientativo, que confirmarás hablando con tu profesor."],
 "Copier mon résumé pour le prof":["Copy my summary for the teacher","Copiar mi resumen para el profesor"],"Recommencer":["Try again","Volver a empezar"],"Copié : colle-le dans le chat Preply.":["Copied: paste it in the Preply chat.","Copiado: pégalo en el chat de Preply."],
 "Ta réponse :":["Your answer:","Tu respuesta:"],"Bonne réponse :":["Correct answer:","Respuesta correcta:"],
 // Cours en direct

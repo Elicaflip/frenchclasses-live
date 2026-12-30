@@ -6,6 +6,7 @@ export function loadData(root) {
   const read = f => fs.existsSync(path.join(root, f)) ? fs.readFileSync(path.join(root, f), "utf8") : "";
   const html = read("app.html"), cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b));
   const live = new Function(read("data.js") + "\n" + read("expr.js") + "\n;return {BANKS,XL,TRAPS,EXPR}")();
+  const niv = new Function(read("data.js") + "\n" + read("i18n.js") + "\n" + read("niveau.js") + "\n;return {q:NIV_BANK.q,xl:XL.niveau,ui:UI}")();
   const i18n = read("i18n.js") ? new Function(read("i18n.js") + "\n;return {UI,QT,QH,FT,XT,PT,qAsk,setLang:l=>{uiLang=l}}")() : null;
   const script = html.slice(html.indexOf("const T=["), html.indexOf("const $=s=>"));
   const app = new Function("lang", "document", "st", "esc", "sayBtn", script + "\n;return {T,LV,PARLE,ARGOT,M,PG,TRAPS,EXPR,XL,XCAT}")("en", { addEventListener() {} }, {}, String, () => "");
@@ -20,7 +21,8 @@ export function loadData(root) {
   const clean = a => a.filter(Boolean).map(s => s.replace(/«[^»]*»/g, " "));
   const ui = new Set([...app.M.flatMap(c => [c[0], c[1]]), ...app.PG.map(c => c[0]), ...Object.values(app.XCAT), ...app.LV.flatMap(l => [l.t, l.d]), app.PARLE.t, app.ARGOT.t].filter(Boolean));
   for (const src of [html, read("index.html"), read("common.js")]) for (const m of src.matchAll(/\bL\((?:"([^"]+)"|'([^']+)')\)/g)) ui.add(m[1] || m[2]);
-  return { ...live, app, i18n, ui, situations: app.T.map(t => t.id), corpus: { fr: fr.filter(Boolean), en: clean(en), es: clean(es) } };
+  for (const src of [read("niveau.html"), read("niveau.js")]) for (const m of src.matchAll(/\bL\("([^"]+)"\)/g)) if (!niv.ui[m[1]]) niv.missing = [...(niv.missing || []), m[1]];
+  return { ...live, app, i18n, niv, ui, situations: app.T.map(t => t.id), corpus: { fr: fr.filter(Boolean), en: clean(en), es: clean(es) } };
 }
 
 export function checkContent(d) {
@@ -45,6 +47,14 @@ export function checkContent(d) {
         if (!s || s === q[0]) bad(w, `question pas traduite avant la réponse (${l})`); else if (o && n(o[q[2]]).trim() && n(s).includes(n(o[q[2]]))) bad(w, `la traduction donne la réponse (${l}) : ${s}`); }
     });
   }
+  // Test de niveau : 4 niveaux × 6 compétences × 3, tout traduit, et la question traduite ne donne pas la réponse
+  if (d.niv.q.length !== 72) bad("Test de niveau", "il faut 72 questions, il y en a " + d.niv.q.length);
+  for (const t of d.niv.missing || []) bad("Test de niveau", `« ${t} » pas traduit`);
+  d.niv.q.forEach((q, i) => { const w = `niveau:${i} ${q[0]}`, x = d.niv.xl[i], n = t => " " + t.toLowerCase().replace(/[^\p{L}\d]+/gu, " ").trim() + " ";
+    if (new Set(q[1]).size !== 4 || q[2] !== 0) bad(w, "il faut 4 réponses différentes, la bonne en premier");
+    if (x.length !== 6 || !x[0] || !x[2] || !x[3] || !x[5] || !has(q[4].pt) || !q[4].pt[2]) bad(w, "traduction incomplète");
+    if ((q[4].sk === "oral") !== !!q[4].audio) bad(w, "phrase à écouter manquante ou en trop");
+    for (const [k, l] of [[0, "en"], [3, "es"]]) { const o = x[k + 1]; if (o && new Set(o).size !== 4) bad(w, `réponses mal traduites (${l})`); if (n(x[k]).includes(n(o ? o[0] : q[1][0])) && !n(q[0]).includes(n(q[1][0]))) bad(w, `la question traduite donne la réponse (${l})`); } });
   d.EXPR.forEach((e, i) => { const t = d.i18n?.XT[i];
     if (JSON.stringify(e) !== JSON.stringify(d.app.EXPR[i])) bad("Exemple " + e[1], "différent entre app.html et expr.js");
     if (!t || t[0]?.length !== e[4].length || t[2]?.length !== e[4].length || [...(t[0] || []), ...(t[2] || []), t[1], t[3]].some(s => !s)) bad("Exemple " + e[1], "phrases ou astuce pas traduites"); });
