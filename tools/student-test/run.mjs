@@ -1,5 +1,5 @@
 // Élève-testeur : ouvre le site comme un vrai élève, écran par écran, et note où il reste bloqué.
-// Usage : node tools/student-test/run.mjs [--lang en,es] [--out rapport.json] [--shots dossier]
+// Usage : node tools/student-test/run.mjs [--lang en,es] [--out rapport.json] [--shots dossier] [--size 390x844]
 // Aucune donnée réelle n'est touchée : la base Supabase est remplacée par une fausse, en mémoire.
 import http from "node:http";
 import fs from "node:fs";
@@ -17,6 +17,7 @@ catch { console.error("Playwright manque : npm i --prefix tools/student-test pla
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i > 0 ? process.argv[i + 1] : d; };
 const LANGS = arg("lang", "en,es").split(",");
+const [W, H] = arg("size", "390x844").split("x").map(Number); // tablette : --size 820x1180
 const SHOTS = arg("shots", "");
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const data = loadData(ROOT);
@@ -65,7 +66,7 @@ const browser = await chromium.launch(fs.existsSync("/opt/pw-browsers/chromium")
 function findChrome() { const d = "/opt/pw-browsers"; for (const x of fs.readdirSync(d)) for (const p of ["chrome-linux/chrome", "chrome-linux64/chrome"]) if (/^chromium-/.test(x) && fs.existsSync(path.join(d, x, p))) return path.join(d, x, p); }
 
 await Promise.all(LANGS.map(async lang => {
-  const ctx = await browser.newContext({ locale: LOC[lang], viewport: { width: 390, height: 844 } });
+  const ctx = await browser.newContext({ locale: LOC[lang], viewport: { width: W, height: H } });
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.request().url().includes("supabase-js") ? r.fulfill({ contentType: "text/javascript", body: FAKE_SUPABASE }) : r.abort());
   const page = await ctx.newPage();
   let where = "";

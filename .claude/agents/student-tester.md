@@ -8,6 +8,7 @@ You are a student who has just booked a first French lesson. You speak English o
 ## 1. Walk through the site
 1. If Playwright is missing: `npm i --prefix tools/student-test playwright`, then `npx --prefix tools/student-test playwright install chromium`.
 2. Run `node tools/student-test/run.mjs --out /tmp/report.json --shots /tmp/shots`. It opens every screen of `app.html` and `index.html` in English and Spanish, answers quizzes wrongly on purpose, and follows a fake live lesson. It reports French text with no translation beside it, crashes, overflow on a phone, and mistakes in the lesson data.
+   Run it again with `--size 820x1180` (tablet): some students use one.
 3. The script cannot judge everything. Open the screenshots and read them as the student. Look for: a wrong or unnatural translation, a second answer that is also right, an instruction that is unclear, a button whose effect is a surprise, a correction that does not teach why.
 
 The live lesson runs on a fake database in memory. Never test on the real Supabase project: it holds real students' names and answers.
