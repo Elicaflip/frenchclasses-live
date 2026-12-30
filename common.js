@@ -10,24 +10,27 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const qOf = (bank, i) => { const b = bankById(bank); return b ? b.q[i] : null; };
 const qid = (bank, i) => bank + ":" + i;
 
-// Traduction : "off", "en" ou "es". Seules les réponses et l'explication sont traduites, jamais la question.
+// Traduction : "off", "en" ou "es". La question n'est traduite qu'une fois la réponse donnée (qSense, i18n.js).
 function xlOf(bank, i, lang) {
   const r = XL[bank] && XL[bank][i];
   if (!r || lang === "off") return null;
-  return lang === "es" ? { o: r[4], e: r[5] } : { o: r[1], e: r[2] };
+  return lang === "es" ? { q: r[3], o: r[4], e: r[5] } : { q: r[0], o: r[1], e: r[2] };
 }
 function trapOf(bank, optText) { return TRAPS.find(t => t[0] === bank && t[1] === optText) || null; }
 // Réponse fausse mais dont le sens est correct (pas la bonne façon de le dire)
 function isNear(bank, optText) { const t = trapOf(bank, optText); return !!(t && t[5]); }
 
 // Exemples d'utilisation (expr.js), affichés une fois la correction visible
-function exprCard(x,label,lang){const t=lang==='es'?['Español',x[7]]:lang==='en'?['English',x[6]]:null;
-  return `<details class="xp"><summary>${esc(label||x[1])}<span class="xreg">${XREG[x[3][0]]}${x[3][1]?' · très courant':''}</span></summary><div class="xb">${label?`<p style="margin:0 0 6px;font-weight:700">${esc(x[1])}</p>`:''}<ul class="xl">${x[4].map(e=>`<li><span>${esc(e)}</span>${sayBtn(e)}</li>`).join('')}</ul><p class="xtip"><b>Astuce :</b> ${esc(x[5])}</p>${t?`<p class="xtr">${t[0]} : ${esc(t[1])}</p>`:''}</div></details>`;}
-function exprBox(bank, i, lang) { const x = bank === "parle" && EXPR.find(x => x[0].includes(i)); return x ? exprCard(x, "Voir 3 exemples d'utilisation", lang) : ""; }
+function exprCard(x,label,lang){const t=lang==='es'?['Español',x[7]]:lang==='en'?['English',x[6]]:null,xt=t?XT[EXPR.indexOf(x)]:null,k=lang==='es'?2:0;
+  return `<details class="xp"><summary>${esc(label||x[1])}<span class="xreg">${L(XREG[x[3][0]])}${x[3][1]?' · '+L('très courant'):''}</span></summary><div class="xb">${label?`<p style="margin:0 0 6px;font-weight:700">${esc(x[1])}</p>`:''}<ul class="xl">${x[4].map((e,n)=>`<li><span>${esc(e)}${xt?`<small class="otr">${esc(xt[k][n])}</small>`:''}</span>${sayBtn(e)}</li>`).join('')}</ul><p class="xtip"><b>${L('Astuce :')}</b> ${esc(x[5])}${xt?`<span class="etr" style="display:block">${esc(xt[k+1])}</span>`:''}</p>${t?`<p class="xtr">${t[0]} : ${esc(t[1])}</p>`:''}</div></details>`;}
+function exprBox(bank, i, lang) { const x = bank === "parle" && EXPR.find(x => x[0].includes(i)); return x ? exprCard(x, L("Voir 3 exemples d'utilisation"), lang) : ""; }
+
+// Nom d'une série de questions dans la langue de l'élève
+const bankName = b => !b ? "" : FT[b.id] && uiLang !== "fr" ? uiPick(FT[b.id].t) : L(b.t);
 
 // Rendu d'une question. state = { choice (index d'origine ou null), reveal (bool), lang }
 function questionHtml(bank, i, perm, state) {
-  const q = qOf(bank, i); if (!q) return "<p>Question introuvable.</p>";
+  const q = qOf(bank, i); if (!q) return `<p>${L("Question introuvable.")}</p>`;
   const tx = xlOf(bank, i, state.lang);
   const p = perm && perm.length === 4 ? perm : [0, 1, 2, 3];
   const answered = state.choice != null;
@@ -39,17 +42,18 @@ function questionHtml(bank, i, perm, state) {
     return `<button class="opt ${c}" data-opt="${k}" ${answered ? "disabled" : ""}><span class="k">${"ABCD"[d]}</span><span>${esc(q[1][k])}${t}</span></button>`;
   }).join("");
   let fb = "";
+  const sense = tx ? qSense(bank, i, tx.q) : "", senseP = sense ? `<p class="etr qsense"><b>${L("Sens de la question :")}</b> ${esc(sense)}</p>` : "";
   if (state.reveal && answered) {
     const ok = state.choice === q[2];
     const trap = !ok ? trapOf(bank, q[1][state.choice]) : null;
     const near = !!(trap && trap[5]);
-    fb = `<div class="fb ${ok ? "good" : "bad"}"><div class="v">${ok ? "Bonne réponse !" : near ? "Presque !" : "Pas tout à fait."}</div>
-      <p>${ok ? "" : "Réponse : <b>" + esc(q[1][q[2]]) + "</b>. "}${esc(q[3])}</p>${tx ? `<p class="etr">${esc(tx.e)}</p>` : ""}
-      ${trap ? `<p class="${near ? "sens" : "trap"}"><b>${near ? "Le sens est correct, ce n'est juste pas la bonne façon de le dire." : "Piège :"}</b> ${esc(trap[2])}${state.lang !== "off" ? `<span class="etr"> ${esc(state.lang === "es" ? trap[4] : trap[3])}</span>` : ""}</p>` : ""}${exprBox(bank, i, state.lang)}</div>`;
+    fb = `<div class="fb ${ok ? "good" : "bad"}"><div class="v">${L(ok ? "Bonne réponse !" : near ? "Presque !" : "Pas tout à fait.")}</div>${senseP}
+      <p>${ok ? "" : L("Réponse :") + " <b>" + esc(q[1][q[2]]) + "</b>. "}${esc(q[3])}</p>${tx ? `<p class="etr">${esc(tx.e)}</p>` : ""}
+      ${trap ? `<p class="${near ? "sens" : "trap"}"><b>${L(near ? "Le sens est correct, ce n'est juste pas la bonne façon de le dire." : "Piège :")}</b> ${esc(trap[2])}${state.lang !== "off" ? `<span class="etr"> ${esc(state.lang === "es" ? trap[4] : trap[3])}</span>` : ""}</p>` : ""}${exprBox(bank, i, state.lang)}</div>`;
   } else if (state.reveal && !answered) {
-    fb = `<div class="fb"><p>Réponse : <b>${esc(q[1][q[2]])}</b>. ${esc(q[3])}</p>${exprBox(bank, i, state.lang)}</div>`;
+    fb = `<div class="fb">${senseP}<p>${L("Réponse :")} <b>${esc(q[1][q[2]])}</b>. ${esc(q[3])}</p>${tx ? `<p class="etr">${esc(tx.e)}</p>` : ""}${exprBox(bank, i, state.lang)}</div>`;
   } else if (answered) {
-    fb = `<p class="sent">Réponse envoyée ✓</p>`;
+    fb = `<p class="sent">${L("Réponse envoyée ✓")}</p>`;
   }
   return `<div class="qrow"><p class="qt">${esc(q[0])}</p>${sayBtn(q[0])}</div><div class="opts">${opts}</div>${fb}`;
 }
@@ -90,6 +94,7 @@ input,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(
 .xl{list-style:none;margin:0;padding:0}.xl li{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.xl .say{grid-row:auto}
 .xtip{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--oksoft)}.xtr{margin:8px 0 0;color:var(--muted);font-size:14.5px}
 .fb .xp,.rv .xp{margin:12px 0 0}.fb .xp>summary,.rv .xp>summary{font-size:15.5px}
+.fb .qsense{margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .sent{margin-top:14px;color:var(--ok);font-weight:700}
 .err{color:var(--bad);font-weight:600}
 .qrow{display:flex;gap:10px;align-items:flex-start}.qrow .qt{flex:1}
@@ -114,7 +119,7 @@ document.head.insertAdjacentHTML("beforeend", `<style>${CSS}</style>`);
 
 // ---------- Écoute (voix française du navigateur) ----------
 const SAY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
-function sayBtn(text){ return `<button type="button" class="say" data-say="${esc(text)}" aria-label="Écouter" title="Écouter">${SAY_ICON}</button>`; }
+function sayBtn(text){ return `<button type="button" class="say" data-say="${esc(text)}" aria-label="${L("Écouter")}" title="${L("Écouter")}">${SAY_ICON}</button>`; }
 function frVoice(){ const v = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
   return v.find(x => /^fr[-_]FR/i.test(x.lang) && /google|amélie|thomas|audrey|marie|natural|premium|enhanced/i.test(x.name)) || v.find(x => /^fr[-_]FR/i.test(x.lang)) || v.find(x => /^fr/i.test(x.lang)) || null; }
 function speak(text, btn){
@@ -158,11 +163,11 @@ function makeChat(opts){
   el.innerHTML = `<div class="chat-p" hidden><div class="chat-h"><span>Chat du cours</span><button type="button" aria-label="Réduire" data-chat-x>×</button></div>
     <div class="chat-m" aria-live="polite"></div><form class="chat-f"><input maxlength="500" placeholder="Écris un message…" aria-label="Message"><button class="btn btn-t" style="min-height:40px;padding:8px 14px">Envoyer</button></form></div>
     <button type="button" class="chat-t" data-chat-t>Chat</button>`;
-  (opts.mount || document.body).appendChild(el);
+  (opts.mount || document.body).appendChild(el); i18nScan(el);
   const P = el.querySelector(".chat-p"), M = el.querySelector(".chat-m"), T = el.querySelector("[data-chat-t]"), F = el.querySelector("form"), I = F.querySelector("input");
   const save = () => { try { localStorage.setItem(key, JSON.stringify(msgs.slice(-200))); } catch (e) {} };
   const draw = () => {
-    M.innerHTML = msgs.length ? msgs.map(m => `<div class="msg ${m.from === opts.me.id ? "me" : ""}"><small>${esc(m.from === opts.me.id ? "Moi" : m.name)} · ${new Date(m.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</small>${esc(m.text)}</div>`).join("") : '<p class="muted" style="margin:auto;text-align:center;font-size:14px">Aucun message pour l\'instant.</p>';
+    M.innerHTML = msgs.length ? msgs.map(m => `<div class="msg ${m.from === opts.me.id ? "me" : ""}"><small>${esc(m.from === opts.me.id ? L("Moi") : m.name)} · ${new Date(m.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</small>${esc(m.text)}</div>`).join("") : '<p class="muted" style="margin:auto;text-align:center;font-size:14px">' + L("Aucun message pour l'instant.") + "</p>";
     M.scrollTop = M.scrollHeight;
     T.innerHTML = "Chat" + (unread ? `<span class="nb">${unread}</span>` : "");
   };
@@ -185,6 +190,7 @@ function makeChat(opts){
   return {
     sendProgress: p => ch.send({ type: "broadcast", event: "progress", payload: p }),
     onProgress: fn => { handlers.progress = fn; },
+    redraw: draw,
     destroy: () => { sb.removeChannel(ch); el.remove(); }
   };
 }

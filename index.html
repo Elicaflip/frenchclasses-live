@@ -26,10 +26,10 @@
   <div class="top">
     <span class="logo">french<i>classes</i></span>
     <div class="topr"><a class="revise" href="app.html" target="_blank" rel="noopener">Réviser seul·e →</a>
-    <div class="lang" role="group" aria-label="Traduction des réponses">
-      <button data-lang="off" aria-pressed="true">Sans traduction</button>
+    <div class="lang" role="group" aria-label="Langue">
       <button data-lang="en" aria-pressed="false">English</button>
       <button data-lang="es" aria-pressed="false">Español</button>
+      <button data-lang="off" aria-pressed="true">Français</button>
     </div></div>
   </div>
 
@@ -61,25 +61,29 @@
 <script src="config.js?v=2"></script>
 <script src="data.js?v=5"></script>
 <script src="expr.js?v=1"></script>
-<script src="common.js?v=6"></script>
+<script src="i18n.js?v=1"></script>
+<script src="common.js?v=7"></script>
 <script>
 {
 const view = v => { for (const s of ["code","who","live"]) $("#v-"+s).hidden = s !== v; };
 let session = null, me = null, lang = "off", channel = null, chat = null, lastProg = "";
 const answered = {};   // clé de question -> index choisi
 let quiz = null;       // quiz autonome en cours : { id, items, i, ans }
-try { lang = localStorage.getItem("fc-lang") || "off"; } catch (e) {}
+// "fc-lang" (ancienne clé) valait "off" même sans choix de l'élève : on ne la relit pas
+try { lang = localStorage.getItem("fc-langue") || ""; } catch (e) {}
+if (!lang) lang = browserLang() === "fr" ? "off" : browserLang();
 
-function setLang(l){ lang = l; try{localStorage.setItem("fc-lang",l)}catch(e){}
+function setLang(l, keep){ lang = l; if (!keep) try{localStorage.setItem("fc-langue",l)}catch(e){}
+  setUiLang(l === "off" ? "fr" : l); if (chat) chat.redraw();
   document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.lang===l)); render(); }
 
 async function loadSession(code){
   code = (code||"").trim().toUpperCase(); if(!code){ view("code"); return; }
-  $("#status").textContent = "Connexion…";
+  $("#status").textContent = L("Connexion…");
   const { data, error } = await sb.from("sessions").select("*").eq("code", code).maybeSingle();
   $("#status").textContent = "";
-  if (error || !data) { view("code"); $("#code-err").textContent = "Code introuvable. Vérifie avec ton prof."; return; }
-  if (!data.active) { view("code"); $("#code-err").textContent = "Ce cours est terminé."; return; }
+  if (error || !data) { view("code"); $("#code-err").textContent = L("Code introuvable. Vérifie avec ton prof."); return; }
+  if (!data.active) { view("code"); $("#code-err").textContent = L("Ce cours est terminé."); return; }
   session = data;
   history.replaceState(null, "", "?s=" + code);
   let saved = null; try { saved = JSON.parse(localStorage.getItem("fc-me") || "null"); } catch (e) {}
@@ -87,10 +91,10 @@ async function loadSession(code){
 }
 
 async function showWho(){
-  view("who"); $("#names").innerHTML = '<span class="muted">Chargement…</span>';
+  view("who"); $("#names").innerHTML = `<span class="muted">${L("Chargement…")}</span>`;
   const { data, error } = await sb.from("students").select("id,name").order("name");
-  if (error) { $("#names").innerHTML = ""; $("#who-err").textContent = "Impossible de charger les prénoms."; return; }
-  $("#names").innerHTML = data.length ? data.map(s => `<button data-sid="${esc(s.id)}" data-sname="${esc(s.name)}">${esc(s.name)}</button>`).join("") : '<span class="muted">Aucun élève pour l\'instant.</span>';
+  if (error) { $("#names").innerHTML = ""; $("#who-err").textContent = L("Impossible de charger les prénoms."); return; }
+  $("#names").innerHTML = data.length ? data.map(s => `<button data-sid="${esc(s.id)}" data-sname="${esc(s.name)}">${esc(s.name)}</button>`).join("") : `<span class="muted">${L("Aucun élève pour l'instant.")}</span>`;
 }
 
 async function createStudent(name){
@@ -98,7 +102,7 @@ async function createStudent(name){
   let { data, error } = await sb.from("students").insert({ name }).select("id,name").single();
   if (error) { // prénom déjà pris : on le retrouve
     const r = await sb.from("students").select("id,name").eq("name", name).maybeSingle();
-    if (r.data) data = r.data; else { $("#who-err").textContent = "Impossible de créer ton profil."; return; }
+    if (r.data) data = r.data; else { $("#who-err").textContent = L("Impossible de créer ton profil."); return; }
   }
   me = data; await join();
 }
@@ -107,7 +111,7 @@ async function join(){
   try { localStorage.setItem("fc-me", JSON.stringify(me)); } catch (e) {}
   const { error } = await sb.from("joins").insert({ session_id: session.id, student_id: me.id });
   // 23505 = déjà inscrit à ce cours : c'est bon
-  if (error && error.code !== "23505") { try { localStorage.removeItem("fc-me"); } catch (e) {} me = null; $("#who-err").textContent = "Profil introuvable, choisis ton prénom à nouveau."; await showWho(); return; }
+  if (error && error.code !== "23505") { try { localStorage.removeItem("fc-me"); } catch (e) {} me = null; $("#who-err").textContent = L("Profil introuvable, choisis ton prénom à nouveau."); await showWho(); return; }
   $("#hello").textContent = "Bonjour " + me.name + " !";
   view("live"); render(); subscribe();
   if (chat) chat.destroy();
@@ -132,7 +136,7 @@ function subscribe(){
 async function send(bank, i, choice){
   const q = qOf(bank, i);
   const { error } = await sb.from("answers").insert({ session_id: session.id, student_id: me.id, bank, qid: qid(bank, i), question: q[0], choice: q[1][choice], correct: choice === q[2] });
-  if (error) $("#status").textContent = "Réponse non envoyée, vérifie ta connexion.";
+  if (error) $("#status").textContent = L("Réponse non envoyée, vérifie ta connexion.");
   else $("#status").textContent = "";
 }
 
@@ -140,12 +144,12 @@ function render(){
   if (!session || !me || $("#v-live").hidden) return;
   const c = session.current;
   const st = $("#stage");
-  if (!session.active) { st.innerHTML = '<div class="wait"><h2>Cours terminé</h2><p class="muted">Merci et à bientôt !</p></div>'; return; }
-  if (!c) { prog({ state: "attente" }); st.innerHTML = '<div class="wait"><h2>En attente de ton prof <span class="dot"></span></h2><p class="muted">La question s\'affichera ici automatiquement.</p></div>'; return; }
+  if (!session.active) { st.innerHTML = `<div class="wait"><h2>${L("Cours terminé")}</h2><p class="muted">${L("Merci et à bientôt !")}</p></div>`; return; }
+  if (!c) { prog({ state: "attente" }); st.innerHTML = `<div class="wait"><h2>${L("En attente de ton prof")} <span class="dot"></span></h2><p class="muted">${L("La question s'affichera ici automatiquement.")}</p></div>`; return; }
   if (c.mode === "push") {
     const key = c.n + "|" + qid(c.bank, c.i);
     prog({ state: answered[key] != null ? "repondu" : "lit", push: c.n, q: qOf(c.bank, c.i)[0] });
-    st.innerHTML = `<div class="meta"><span>${esc(bankById(c.bank)?.t || "")}</span><span>Question ${c.n}</span></div>` +
+    st.innerHTML = `<div class="meta"><span>${esc(bankName(bankById(c.bank)))}</span><span>${L("Question")} ${c.n}</span></div>` +
       questionHtml(c.bank, c.i, c.perm, { choice: answered[key] ?? null, reveal: !!c.reveal, lang });
     st.onclick = e => { const b = e.target.closest("[data-opt]"); if (!b || answered[key] != null) return;
       answered[key] = +b.dataset.opt; send(c.bank, c.i, +b.dataset.opt); render(); };
@@ -156,13 +160,13 @@ function render(){
     if (quiz.i >= quiz.items.length) {
       const s = quiz.ans.filter((a, k) => a === qOf(quiz.items[k].b, quiz.items[k].i)[2]).length;
       prog({ state: "fini", quiz: quiz.id, score: s, total: quiz.items.length });
-      st.innerHTML = `<div class="wait"><div class="score">${s}/${quiz.items.length}</div><p>${s === quiz.items.length ? "Parfait !" : s >= quiz.items.length * .6 ? "Bien joué." : "On retravaille ça ensemble."}</p><p class="muted">Ton prof voit tes résultats.</p></div>`; return;
+      st.innerHTML = `<div class="wait"><div class="score">${s}/${quiz.items.length}</div><p>${L(s === quiz.items.length ? "Parfait !" : s >= quiz.items.length * .6 ? "Bien joué." : "On retravaille ça ensemble.")}</p><p class="muted">${L("Ton prof voit tes résultats.")}</p></div>`; return;
     }
     const it = quiz.items[quiz.i], a = quiz.ans[quiz.i];
     prog({ state: a != null ? "repondu" : "lit", quiz: quiz.id, n: quiz.i + 1, total: quiz.items.length, q: qOf(it.b, it.i)[0], ok: a != null ? a === qOf(it.b, it.i)[2] : null });
-    st.innerHTML = `<div class="meta"><span>${esc(c.title || "Quiz")}</span><span>${quiz.i + 1} / ${quiz.items.length}</span></div>` +
+    st.innerHTML = `<div class="meta"><span>${esc(BANKS.some(b => b.t === c.title) ? bankName(BANKS.find(b => b.t === c.title)) : c.title || "Quiz")}</span><span>${quiz.i + 1} / ${quiz.items.length}</span></div>` +
       questionHtml(it.b, it.i, it.p, { choice: a ?? null, reveal: a != null, lang }) +
-      (a != null ? `<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn btn-t" id="qnext">${quiz.i + 1 < quiz.items.length ? "Question suivante →" : "Voir mon résultat"}</button></div>` : "");
+      (a != null ? `<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn btn-t" id="qnext">${L(quiz.i + 1 < quiz.items.length ? "Question suivante →" : "Voir mon résultat")}</button></div>` : "");
     st.onclick = e => {
       if (e.target.closest("#qnext")) { quiz.i++; render(); return; }
       const b = e.target.closest("[data-opt]"); if (!b || quiz.ans[quiz.i] != null) return;
@@ -180,8 +184,8 @@ document.addEventListener("click", e => {
 $("#code-form").addEventListener("submit", e => { e.preventDefault(); $("#code-err").textContent = ""; loadSession($("#code-in").value); });
 $("#new-form").addEventListener("submit", e => { e.preventDefault(); $("#who-err").textContent = ""; createStudent($("#new-in").value); });
 
-setLang(lang);
-if (!sb) { $("#status").textContent = "Configuration manquante : renseigne config.js."; view("code"); }
+i18nScan(document.body); setLang(lang, true);
+if (!sb) { $("#status").textContent = L("Configuration manquante : renseigne config.js."); view("code"); }
 else loadSession(new URLSearchParams(location.search).get("s"));
 }
 </script>

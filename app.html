@@ -29,7 +29,8 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
 .btn-t{background:var(--tom);color:#fff}.btn-g{background:transparent;border:1.5px solid var(--line)}.btn-g:hover{border-color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.qrow{display:flex;gap:10px;align-items:flex-start}.qrow .qt{flex:1}</style>
+.qrow{display:flex;gap:10px;align-items:flex-start}.qrow .qt{flex:1}
+.bi{display:block;font:600 14px/1.4 "Instrument Sans",system-ui,sans-serif;font-stretch:100%;color:var(--muted);margin-top:2px}.qsense{margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--line)}.xl small{display:block;color:var(--muted);font-size:14.5px}.xtip .etr{display:block}#xlist .sh span{flex:none}@media(pointer:coarse){.kbd.keys{display:none}}</style>
 </head>
 <body>
 <div class="wrap">
@@ -49,9 +50,10 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid
     <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6h24a5 5 0 0 1 5 5v14a5 5 0 0 1-5 5H18l-7 6v-6H8a5 5 0 0 1-5-5V11a5 5 0 0 1 5-5z" fill="#123f34"/><rect x="11" y="13" width="5" height="10" rx="1.5" fill="#f3f1ea"/><rect x="17.5" y="13" width="5" height="10" rx="1.5" fill="#f3f1ea" opacity=".55"/><rect x="24" y="13" width="5" height="10" rx="1.5" fill="#e5533d"/></svg>
     <span class="logo"><b>french</b><i>classes</i></span>
   </button>
-  <div class="lang" role="group" aria-label="Langue des traductions">
+  <div class="lang" role="group" aria-label="Langue">
     <button data-lang="en" aria-pressed="true">English</button>
     <button data-lang="es" aria-pressed="false">Español</button>
+    <button data-lang="fr" aria-pressed="false">Français</button>
   </div>
 </header>
 
@@ -247,6 +249,7 @@ textarea.sum{width:100%;min-height:150px;border:1px solid var(--line);border-rad
 
 </div>
 
+<script src="i18n.js?v=1"></script>
 <script>
 {
 const I={
@@ -534,13 +537,13 @@ const M=[
 ['Noms courants','« Le temps » veut dire à la fois le temps qui passe et la météo.',[['le temps','time, weather','el tiempo'],['la chose','thing','la cosa'],['la personne','person','la persona'],['les gens','people','la gente'],['le jour','day','el día'],['l\'année','year','el año'],['la fois','time (occurrence)','la vez'],['la maison','house, home','la casa'],['le travail','work','el trabajo'],['l\'argent','money','el dinero'],['la ville','town, city','la ciudad'],['l\'eau','water','el agua']]],
 ['Tous les jours','',[['bonjour','hello','hola, buenos días'],['merci','thank you','gracias'],['s\'il vous plaît','please (formal)','por favor (usted)'],['s\'il te plaît','please (informal)','por favor (tú)'],['pardon','sorry, excuse me','perdón'],['d\'accord','OK, agreed','de acuerdo, vale'],['il y a','there is, there are','hay'],['c\'est','it is, this is','es'],['je ne sais pas','I don\'t know','no sé'],['ça va ?','how are you?','¿qué tal?'],['à bientôt','see you soon','hasta pronto']]]
 ];
-function renderMots(){$('#mcats').innerHTML=M.map((c,i)=>`<button data-cat="${i}">${esc(c[0])}</button>`).join('');$('#mq').value='';drawMots();show('mots');}
+function renderMots(){$('#mcats').innerHTML=M.map((c,i)=>`<button data-cat="${i}">${esc(L(c[0]))}</button>`).join('');$('#mq').value='';drawMots();show('mots');}
 function drawMots(){const f=$('#mq').value.trim().toLowerCase();const hide=!!st.mhide;
-  $('#mhide').setAttribute('aria-pressed',hide);$('#mhide').textContent=hide?'Afficher les traductions':'Masquer les traductions';
+  $('#mhide').setAttribute('aria-pressed',hide);$('#mhide').textContent=L(hide?'Afficher les traductions':'Masquer les traductions');$('#mhide').hidden=lang==='fr';
   $('#mlist').classList.toggle('hidetr',hide);
   const html=M.map((c,i)=>{const ws=c[2].filter(w=>!f||(w[0]+' '+w[1]+' '+w[2]).toLowerCase().includes(f));if(!ws.length)return '';
-    return `<div class="box" id="cat-${i}"><h3>${esc(c[0])} <span style="color:var(--muted);font-weight:500;font-size:14px">· ${ws.length}</span></h3>${c[1]?`<p class="cnote">${esc(c[1])}</p>`:''}<div class="wl">${ws.map(w=>`<div class="w"><span class="fr">${esc(w[0])}</span>${sayBtn(w[0])}<span class="tr" title="Afficher">${esc(tr(w))}</span></div>`).join('')}</div></div>`}).join('');
-  $('#mlist').innerHTML=html||'<p class="tip">Aucun mot trouvé.</p>';}
+    return `<div class="box" id="cat-${i}"><h3>${esc(c[0])} <span style="color:var(--muted);font-weight:500;font-size:14px">· ${ws.length}</span>${bi(c[0])}</h3>${c[1]?`<p class="cnote">${esc(L(c[1]))}</p>`:''}<div class="wl">${ws.map(w=>`<div class="w"><span class="fr">${esc(w[0])}</span>${sayBtn(w[0])}<span class="tr" title="${esc(L("Afficher"))}">${esc(tr(w))}</span></div>`).join('')}</div></div>`}).join('');
+  $('#mlist').innerHTML=html||`<p class="tip">${L("Aucun mot trouvé.")}</p>`;}
 document.addEventListener('input',e=>{if(e.target.id==='mq')drawMots()});
 document.addEventListener('click',e=>{const t=e.target.closest('.hidetr .w .tr');if(t)t.classList.toggle('shown')});
 
@@ -1215,13 +1218,13 @@ const TRAPS=[
 ];
 
 const trapFor=(tid,opt)=>TRAPS.find(t=>t[0]===tid&&t[1]===opt);
-const trapHtml=(tid,opt)=>{const t=trapFor(tid,opt);if(!t)return '';const tr=st.trq?`<span class="etr"> ${esc(lang==='es'?t[4]:t[3])}</span>`:'';return t[5]?`<p class="sens"><b>Le sens est correct, ce n'est juste pas la bonne façon de le dire.</b> ${esc(t[2])}${tr}</p>`:`<p class="trap"><b>Piège :</b> ${esc(t[2])}${tr}</p>`;};
+const trapHtml=(tid,opt)=>{const t=trapFor(tid,opt);if(!t)return '';const tr=st.trq&&lang!=='fr'?`<span class="etr"> ${esc(lang==='es'?t[4]:t[3])}</span>`:'';return t[5]?`<p class="sens"><b>${L("Le sens est correct, ce n'est juste pas la bonne façon de le dire.")}</b> ${esc(t[2])}${tr}</p>`:`<p class="trap"><b>${L('Piège :')}</b> ${esc(t[2])}${tr}</p>`;};
 const nearMiss=(tid,opt)=>{const t=trapFor(tid,opt);return !!(t&&t[5]);};
-function renderPieges(){$('#pcats').innerHTML=PG.map((c,i)=>`<button data-pcat="${i}">${esc(c[0])}</button>`).join('');$('#pq').value='';drawPieges();show('pieges');}
+function renderPieges(){$('#pcats').innerHTML=PG.map((c,i)=>`<button data-pcat="${i}">${esc(L(c[0]))}</button>`).join('');$('#pq').value='';drawPieges();show('pieges');}
 function drawPieges(){const f=$('#pq').value.trim().toLowerCase();const tag={es:'Pour les hispanophones',en:'Pour les anglophones',tous:'Pour tout le monde'};
-  const html=PG.map((c,i)=>{const it=c[2].filter(x=>!f||x.join(' ').toLowerCase().includes(f));if(!it.length)return '';
-    return `<div class="box" id="pcat-${i}"><h3>${esc(c[0])}</h3><p class="cnote">${tag[c[1]]}</p>${it.map(x=>`<div class="pg"><b>${esc(x[0])}</b><p>${esc(x[1])}</p><p class="etr">${esc(lang==='es'?x[3]:x[2])}</p></div>`).join('')}</div>`}).join('');
-  $('#plist').innerHTML=html||'<p class="tip">Aucun piège trouvé.</p>';}
+  const html=PG.map((c,i)=>{const pt=x=>uiPick(PT[i][c[2].indexOf(x)]),it=c[2].filter(x=>!f||(x.join(' ')+' '+PT[i][c[2].indexOf(x)].join(' ')).toLowerCase().includes(f));if(!it.length)return '';
+    return `<div class="box" id="pcat-${i}"><h3>${esc(L(c[0]))}</h3><p class="cnote">${L(tag[c[1]])}</p>${it.map(x=>`<div class="pg"><b>${esc(x[0])}</b><p>${esc(x[1])}</p>${lang==='fr'?'':`<p class="etr">${esc(pt(x))}</p><p class="etr"><b style="font-size:inherit">${esc(lang==='es'?x[3]:x[2])}</b></p>`}</div>`).join('')}</div>`}).join('');
+  $('#plist').innerHTML=html||`<p class="tip">${L("Aucun piège trouvé.")}</p>`;}
 document.addEventListener('input',e=>{if(e.target.id==='pq')drawPieges()});
 
 
@@ -1389,45 +1392,53 @@ const XCAT={mo:"La mécanique de l'oral",pm:"Les petits mots",re:"Réagir et ré
 const XREG={S:"standard",F:"familier",T:"très familier"};
 
 const exprOf=(tid,i)=>tid==='parle'?EXPR.find(x=>x[0].includes(i)):null;
-const exprBox=(tid,i)=>{const x=exprOf(tid,i);return x?exprCard(x,"Voir 3 exemples d'utilisation"):''};
-function exprCard(x,label){const t=lang==='es'?['Español',x[7]]:['English',x[6]];
-  return `<details class="xp"><summary>${esc(label||x[1])}<span class="xreg">${XREG[x[3][0]]}${x[3][1]?' · très courant':''}</span></summary><div class="xb">${label?`<p style="margin:0 0 6px;font-weight:700">${esc(x[1])}</p>`:''}<ul class="xl">${x[4].map(e=>`<li><span>${esc(e)}</span>${sayBtn(e)}</li>`).join('')}</ul><p class="xtip"><b>Astuce :</b> ${esc(x[5])}</p>${t?`<p class="xtr">${t[0]} : ${esc(t[1])}</p>`:''}</div></details>`;}
-function renderExemples(){$('#xcats').innerHTML=Object.keys(XCAT).map(c=>`<button data-xcat="${c}">${esc(XCAT[c])}</button>`).join('');$('#xq').value='';drawExemples();show('exemples');}
+const exprBox=(tid,i)=>{const x=exprOf(tid,i);return x?exprCard(x,L("Voir 3 exemples d'utilisation")):''};
+function exprCard(x,label){const t=lang==='fr'?null:lang==='es'?['Español',x[7]]:['English',x[6]],xt=t?XT[EXPR.indexOf(x)]:null,k=lang==='es'?2:0;
+  return `<details class="xp"><summary>${esc(label||x[1])}<span class="xreg">${L(XREG[x[3][0]])}${x[3][1]?' · '+L('très courant'):''}</span></summary><div class="xb">${label?`<p style="margin:0 0 6px;font-weight:700">${esc(x[1])}</p>`:''}<ul class="xl">${x[4].map((e,n)=>`<li><span>${esc(e)}${xt?`<small>${esc(xt[k][n])}</small>`:''}</span>${sayBtn(e)}</li>`).join('')}</ul><p class="xtip"><b>${L('Astuce :')}</b> ${esc(x[5])}${xt?`<span class="etr">${esc(xt[k+1])}</span>`:''}</p>${t?`<p class="xtr">${t[0]} : ${esc(t[1])}</p>`:''}</div></details>`;}
+function renderExemples(){$('#xcats').innerHTML=Object.keys(XCAT).map(c=>`<button data-xcat="${c}">${esc(L(XCAT[c]))}</button>`).join('');$('#xq').value='';drawExemples();show('exemples');}
 const fold=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'");
 function drawExemples(){const f=fold($('#xq').value.trim());
-  const html=Object.keys(XCAT).map(c=>{const it=EXPR.filter(x=>x[2]===c&&(!f||fold([x[1],...x[4],x[6],x[7]].join(' ')).includes(f)));
-    return it.length?`<div class="sh" id="xcat-${c}"><h2>${esc(XCAT[c])}</h2><span>${it.length} expression${it.length>1?'s':''}</span></div>${it.map(x=>exprCard(x)).join('')}`:''}).join('');
-  $('#xlist').innerHTML=html||'<p class="tip">Aucune expression trouvée.</p>';}
+  const html=Object.keys(XCAT).map(c=>{const it=EXPR.filter(x=>x[2]===c&&(!f||fold([x[1],...x[4],x[6],x[7],L(XCAT[c])].join(' ')).includes(f)));
+    return it.length?`<div class="sh" id="xcat-${c}"><h2>${esc(L(XCAT[c]))}</h2><span>${it.length} ${L(it.length>1?'expressions':'expression')}</span></div>${it.map(x=>exprCard(x)).join('')}`:''}).join('');
+  $('#xlist').innerHTML=html||`<p class="tip">${L("Aucune expression trouvée.")}</p>`;}
 document.addEventListener('input',e=>{if(e.target.id==='xq')drawExemples()});
 
-const xl=(id,i)=>{const r=XL[id]&&XL[id][i];if(!r)return null;return lang==='es'?{q:r[3],o:r[4],e:r[5]}:{q:r[0],o:r[1],e:r[2]}};
+const xl=(id,i)=>{const r=XL[id]&&XL[id][i];if(!r||lang==='fr')return null;return lang==='es'?{q:r[3],o:r[4],e:r[5]}:{q:r[0],o:r[1],e:r[2]}};
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let lang='en',st={};
 try{st=JSON.parse(localStorage.getItem('fo-state')||'{}')}catch(e){st={}}
-st.best=st.best||{};st.err=st.err||[];lang=st.lang||'en';
+st.best=st.best||{};st.err=st.err||[];lang=st.lang||browserLang();if(st.trq===undefined)st.trq=true;
 const save=()=>{try{localStorage.setItem('fo-state',JSON.stringify(st))}catch(e){}};
-const tr=a=>lang==='es'?a[2]:a[1];
+const tr=a=>lang==='fr'?'':lang==='es'?a[2]:a[1];
+// Traduction d'un titre français, en petit dessous ; nom d'une série de questions dans la langue de l'élève
+const bi=(fr,t)=>lang==='fr'?'':`<span class="bi">${esc(t||L(fr))}</span>`;
+const ft=(p,fr)=>lang==='fr'?'':uiPick(p);
+const nm=t=>FT[t.id]&&lang!=='fr'?uiPick(FT[t.id].t):L(t.t);
+const lbl=()=>{const t=cur.key&&T.find(t=>t.id===cur.key.replace(':2',''));return t?nm(t)+' · Quiz '+(cur.key.endsWith(':2')?2:1):L(cur.label)};
 const byId=id=>T.find(t=>t.id===id)||LV.find(l=>l.id===id)||(id==='parle'?PARLE:id==='argot'?ARGOT:null);
 
 function show(v){for(const s of ['home','fiche','quiz','res','mots','pieges','exemples'])$('#v-'+s).hidden=s!==v;window.scrollTo(0,0)}
 
-function setLang(l){lang=l;st.lang=l;save();
+function setLang(l,keep){lang=l;if(!keep){st.lang=l;save();}setUiLang(l);
   document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
   if(!$('#v-fiche').hidden&&cur.fiche)renderFiche(cur.fiche);
-  if(!$('#v-mots').hidden)drawMots();
-  if(!$('#v-pieges').hidden)drawPieges();
-  if(!$('#v-exemples').hidden)drawExemples();}
+  if(!$('#v-home').hidden)renderHome();
+  if(!$('#v-mots').hidden)renderMots();
+  if(!$('#v-pieges').hidden)renderPieges();
+  if(!$('#v-exemples').hidden)renderExemples();
+  if(!$('#v-quiz').hidden&&cur.items)renderQ();
+  if(!$('#v-res').hidden&&cur.items)renderRes();}
 
 function renderHome(){
-  $('#argot-best').textContent=st.best.argot!=null?'Meilleur : '+st.best.argot+'/10':'10 questions →';
-  $('#parle-best').textContent=st.best.parle!=null?'Meilleur : '+st.best.parle+'/10':'10 questions →';
-  $('#lvls').innerHTML=LV.map(l=>`<button class="lvl" data-level="${l.id}"><b>${l.id}</b><span>${esc(l.d)}</span><small>${st.best['lv'+l.id]!=null?'Meilleur : '+st.best['lv'+l.id]+'/10':l.q.length+' questions'}</small></button>`).join('');
-  $('#cards').innerHTML=[...T].sort((a,b)=>(LORD[a.lv]||9)-(LORD[b.lv]||9)).map(t=>{const b=(st.best[t.id]||0)+(st.best[t.id+':2']||0);return `<button class="card" data-fiche="${t.id}"><span class="ic" style="color:var(--tom)">${I[t.id]||""}</span><h3>${esc(t.t)} ${t.lv?`<span class="badge">${t.lv}</span>`:""}</h3><p>${esc(t.d)}</p><div class="meter" title="Meilleurs scores : ${b}/10"><i style="width:${b*10}%"></i></div></button>`}).join('');
-  $('#home-count').textContent=T.length+' situations · '+T.reduce((a,t)=>a+t.q.length,0)+' questions';
+  $('#argot-best').textContent=st.best.argot!=null?L('Meilleur : ')+st.best.argot+'/10':L('10 questions →');
+  $('#parle-best').textContent=st.best.parle!=null?L('Meilleur : ')+st.best.parle+'/10':L('10 questions →');
+  $('#lvls').innerHTML=LV.map(l=>`<button class="lvl" data-level="${l.id}"><b>${l.id}</b><span>${esc(L(l.d))}</span><small>${st.best['lv'+l.id]!=null?L('Meilleur : ')+st.best['lv'+l.id]+'/10':l.q.length+' '+L('questions')}</small></button>`).join('');
+  $('#cards').innerHTML=[...T].sort((a,b)=>(LORD[a.lv]||9)-(LORD[b.lv]||9)).map(t=>{const b=(st.best[t.id]||0)+(st.best[t.id+':2']||0);return `<button class="card" data-fiche="${t.id}"><span class="ic" style="color:var(--tom)">${I[t.id]||""}</span><h3>${esc(t.t)} ${t.lv?`<span class="badge">${t.lv}</span>`:""}${bi(t.t,ft(FT[t.id].t))}</h3><p>${esc(ft(FT[t.id].d)||t.d)}</p><div class="meter" title="${L('Meilleurs scores :')} ${b}/10"><i style="width:${b*10}%"></i></div></button>`}).join('');
+  $('#home-count').textContent=T.length+' '+L('situations')+' · '+T.reduce((a,t)=>a+t.q.length,0)+' '+L('questions');
   $('#err-btn').disabled=!st.err.length;
-  $('#err-btn').textContent=st.err.length?`Revoir mes erreurs (${st.err.length})`:'Revoir mes erreurs';
+  $('#err-btn').textContent=L('Revoir mes erreurs')+(st.err.length?` (${st.err.length})`:'');
   show('home');}
 
 const cur={};
@@ -1435,32 +1446,36 @@ function frVoice(){const v=speechSynthesis.getVoices()||[];return v.find(x=>/^fr
 function speak(txt){try{const clean=String(txt).replace(/_{2,}/g,'…').replace(/[«»]/g,'').replace(/\s+/g,' ').trim();const u=new SpeechSynthesisUtterance(clean);u.lang='fr-FR';u.rate=.92;const v=frVoice();if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 try{speechSynthesis.getVoices()}catch(e){}
 const canSpeak='speechSynthesis' in window;
-const sayBtn=(fr)=>canSpeak?`<button class="say" data-say="${esc(fr)}" aria-label="Écouter : ${esc(fr)}"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8v4h3l4 3V5L6 8z"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/></svg></button>`:'';
+const sayBtn=(fr)=>canSpeak?`<button class="say" data-say="${esc(fr)}" aria-label="${L('Écouter')} : ${esc(fr)}"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 8v4h3l4 3V5L6 8z"/><path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/></svg></button>`:'';
 
-function renderFiche(id){cur.fiche=id;const t=byId(id);
-  $('#fiche').innerHTML=`<div class="fhead"><span class="ic" style="color:var(--chalk)">${I[t.id]||""}</span><div><h2>${esc(t.t)} ${t.lv?`<span class="badge">${t.lv}</span>`:""}</h2><p>${esc(t.d)}</p></div></div>
-  <div class="box"><h3>Phrases clés</h3>${t.ph.map(p=>`<div class="phr"><span class="fr">${esc(p[0])}</span>${sayBtn(p[0])}<span class="tr">${esc(tr(p))}</span></div>`).join('')}</div>
-  <div class="box"><h3>Dialogue modèle</h3><div class="dlg">${t.dl.map(d=>`<div><b>${esc(d[0])}</b><span>${esc(d[1])}</span><span class="tr">${esc(lang==='es'?d[3]:d[2])}</span></div>`).join('')}</div>
-  ${canSpeak?`<div class="fact"><button class="btn btn-g" data-sayall="1">Écouter le dialogue</button></div>`:''}</div>
-  <div class="box"><h3>Attention aux pièges</h3><ul class="pieges">${t.pi.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div>
-  <div class="box"><h3>Jeu de rôle</h3><div class="roles"><div class="role"><b>Ton rôle</b>${esc(t.ro[0])}</div><div class="role"><b>Le rôle du prof</b>${esc(t.ro[1])}</div></div></div>
-  <details class="lex"><summary>Lexique<span>${t.lx.length} mots</span></summary><div class="lexb"><input type="search" placeholder="Chercher un mot" aria-label="Chercher dans le lexique" id="lex-q"><dl id="lex-dl">${lexHtml(t.lx,'')}</dl></div></details>
-  <div class="qbtns"><button class="btn btn-t" data-quiz="${t.id}" data-part="1">Quiz 1 · 5 questions${st.best[t.id]!=null?' · meilleur '+st.best[t.id]+'/5':''}</button><button class="btn btn-t" data-quiz="${t.id}" data-part="2">Quiz 2 · 5 questions${st.best[t.id+':2']!=null?' · meilleur '+st.best[t.id+':2']+'/5':''}</button></div>`;
+function renderFiche(id){cur.fiche=id;const t=byId(id),F=FT[id];
+  $('#fiche').innerHTML=`<div class="fhead"><span class="ic" style="color:var(--chalk)">${I[t.id]||""}</span><div><h2>${esc(t.t)} ${t.lv?`<span class="badge">${t.lv}</span>`:""}${bi(t.t,ft(F.t))}</h2><p>${esc(ft(F.d)||t.d)}</p></div></div>
+  <div class="box"><h3>${L('Phrases clés')}</h3>${t.ph.map(p=>`<div class="phr"><span class="fr">${esc(p[0])}</span>${sayBtn(p[0])}<span class="tr">${esc(tr(p))}</span></div>`).join('')}</div>
+  <div class="box"><h3>${L('Dialogue modèle')}</h3><div class="dlg">${t.dl.map(d=>`<div><b>${esc(d[0])}</b><span>${esc(d[1])}</span><span class="tr">${esc(lang==='fr'?'':lang==='es'?d[3]:d[2])}</span></div>`).join('')}</div>
+  ${canSpeak?`<div class="fact"><button class="btn btn-g" data-sayall="1">${L('Écouter le dialogue')}</button></div>`:''}</div>
+  <div class="box"><h3>${L('Attention aux pièges')}</h3><ul class="pieges">${t.pi.map((p,n)=>`<li>${esc(p)}${bi(p,ft(F.pi[n]))}</li>`).join('')}</ul></div>
+  <div class="box"><h3>${L('Jeu de rôle')}</h3><div class="roles"><div class="role"><b>${L('Ton rôle')}</b>${esc(t.ro[0])}${bi(0,ft(F.ro[0]))}</div><div class="role"><b>${L('Le rôle du prof')}</b>${esc(t.ro[1])}${bi(0,ft(F.ro[1]))}</div></div></div>
+  <details class="lex"><summary>${L('Lexique')}<span>${t.lx.length} ${L('mots')}</span></summary><div class="lexb"><input type="search" placeholder="${L('Chercher un mot')}" aria-label="${L('Chercher dans le lexique')}" id="lex-q"><dl id="lex-dl">${lexHtml(t.lx,'')}</dl></div></details>
+  <div class="qbtns"><button class="btn btn-t" data-quiz="${t.id}" data-part="1">${L('Quiz 1 · 5 questions')}${st.best[t.id]!=null?' · '+L('meilleur')+' '+st.best[t.id]+'/5':''}</button><button class="btn btn-t" data-quiz="${t.id}" data-part="2">${L('Quiz 2 · 5 questions')}${st.best[t.id+':2']!=null?' · '+L('meilleur')+' '+st.best[t.id+':2']+'/5':''}</button></div>`;
   show('fiche');
   const q=$('#lex-q');q.addEventListener('input',()=>{$('#lex-dl').innerHTML=lexHtml(t.lx,q.value)});}
 function lexHtml(lx,f){f=f.trim().toLowerCase();const r=lx.filter(l=>!f||(l[0]+' '+l[1]).toLowerCase().includes(f));
-  return r.length?r.map(l=>`<dt>${esc(l[0])}</dt><dd>${esc(l[1])}</dd>`).join(''):'<dd style="grid-column:1/-1">Aucun mot trouvé.</dd>';}
+  return r.length?r.map(l=>`<dt>${esc(l[0])}</dt><dd>${esc(lexTr(l[1]))}</dd>`).join(''):`<dd style="grid-column:1/-1">${L("Aucun mot trouvé.")}</dd>`;}
+// « anglais · espagnol » : ne garder que la langue de l'élève
+const lexTr=s=>{const p=s.split(' · ');return p.length===2&&lang!=='fr'?uiPick(p):s};
 
 function startQuiz(items,label){cur.placement=false;items=items.map(x=>({tid:x.tid,i:x.i,p:shuffle([0,1,2,3])}));cur.items=items;cur.i=0;cur.ans=[];cur.label=label;cur.key=null;show('quiz');renderQ();}
 function quizFor(id,part){const t=byId(id);part=part||1;const items=t.q.map((q,i)=>({tid:id,i})).slice((part-1)*5,part*5);startQuiz(items,t.t+' · Quiz '+part);cur.key=part===1?id:id+':2';}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// Le sens de la question n'apparaît qu'une fois la réponse donnée, sinon ce n'est plus un test
+function senseHtml(it){const s=qSense(it.tid,it.i,(xl(it.tid,it.i)||{}).q);return s?`<p class="etr qsense"><b>${L('Sens de la question :')}</b> ${esc(s)}</p>`:'';}
 function renderQ(){const it=cur.items[cur.i],t=byId(it.tid),q=t.q[it.i],n=cur.items.length,a=cur.ans[cur.i],tx=st.trq?xl(it.tid,it.i):null;
-  $('#quiz').innerHTML=`<div class="qtop"><span class="qn">${cur.i+1}<small> / ${n}</small></span><span class="chip">${esc(t.t)}</span><span class="sp"></span><button class="trbtn" id="trq" aria-pressed="${!!st.trq}">${lang==='es'?'Traducción':'Translation'} ${st.trq?'✓':'off'}</button></div>
+  $('#quiz').innerHTML=`<div class="qtop"><span class="qn">${cur.i+1}<small> / ${n}</small></span><span class="chip">${esc(nm(t))}</span><span class="sp"></span>${lang==='fr'?'':`<button class="trbtn" id="trq" aria-pressed="${!!st.trq}">${L('Traduction')} ${st.trq?'✓':'off'}</button>`}</div>
   <div class="segs">${cur.items.map((x,k)=>`<i class="${k===cur.i?'cur':cur.ans[k]==null?'':cur.ans[k]===byId(x.tid).q[x.i][2]?'ok':'ko'}"></i>`).join('')}</div>
-  <div class="qcard"><div class="qrow"><p class="qt">${esc(q[0])}</p>${sayBtn(q[0])}</div><p class="qtr">${tx&&!tx.o?esc(lang==='es'?'Las respuestas quedan en francés: es el francés lo que se evalúa.':'Answers stay in French: the French is what is being tested.'):esc(lang==='es'?'Elige la respuesta correcta.':'Choose the correct answer.')}</p>
+  <div class="qcard"><div class="qrow"><p class="qt">${esc(q[0])}</p>${sayBtn(q[0])}</div><p class="qtr">${esc(L(tx&&!tx.o?"Les réponses restent en français : c'est le français qu'on évalue.":'Choisis la bonne réponse.'))}</p>
   <div class="opts">${(it.p||[0,1,2,3]).map((k,d)=>{const o=q[1][k];let c='';if(a!=null){if(k===q[2])c='right';else if(k===a)c='wrong'}return `<button class="opt ${c}" data-opt="${k}" ${a!=null?'disabled':''}><span class="k">${'ABCD'[d]}</span><span>${esc(o)}${tx&&tx.o?`<small class="otr">${esc(tx.o[k])}</small>`:''}</span></button>`}).join('')}</div>
-  ${a!=null?`<div class="fb ${a===q[2]?'good':'bad'}"><div class="v">${a===q[2]?'Bonne réponse !':nearMiss(it.tid,q[1][a])?'Presque !':'Pas tout à fait.'}</div><p>${a===q[2]?'':'Réponse : <b>'+esc(q[1][q[2]])+'</b>. '}${esc(q[3])}</p>${tx?`<p class="etr">${esc(tx.e)}</p>`:''}${a!==q[2]?trapHtml(it.tid,q[1][a]):''}${exprBox(it.tid,it.i)}</div>`:''}
-  <div class="qact">${t.ph?`<button class="back" data-fiche="${t.id}">Voir la fiche</button>`:"<span></span>"}${a!=null?`<button class="btn btn-t" id="next">${cur.i+1<n?'Question suivante →':'Voir mon résultat'}</button>`:`<span class="kbd">Raccourcis : touches 1 à 4</span>`}</div></div>`;}
+  ${a!=null?`<div class="fb ${a===q[2]?'good':'bad'}"><div class="v">${L(a===q[2]?'Bonne réponse !':nearMiss(it.tid,q[1][a])?'Presque !':'Pas tout à fait.')}</div>${tx?senseHtml(it):''}<p>${a===q[2]?'':L('Réponse :')+' <b>'+esc(q[1][q[2]])+'</b>. '}${esc(q[3])}</p>${tx?`<p class="etr">${esc(tx.e)}</p>`:''}${a!==q[2]?trapHtml(it.tid,q[1][a]):''}${exprBox(it.tid,it.i)}</div>`:''}
+  <div class="qact">${t.ph?`<button class="back" data-fiche="${t.id}">${L('Voir la fiche')}</button>`:"<span></span>"}${a!=null?`<button class="btn btn-t" id="next">${L(cur.i+1<n?'Question suivante →':'Voir mon résultat')}</button>`:`<span class="kbd keys">${L('Raccourcis : touches 1 à 4')}</span>`}</div></div>`;}
 function answer(k){if(cur.ans[cur.i]!=null)return;cur.ans[cur.i]=k;const it=cur.items[cur.i],key=it.tid+':'+it.i,ok=k===byId(it.tid).q[it.i][2];
   st.err=st.err.filter(e=>e!==key);if(!ok)st.err.push(key);save();renderQ();}
 function next(){if(cur.i+1<cur.items.length){cur.i++;renderQ()}else renderRes();}
@@ -1470,14 +1485,14 @@ function summary(){const n=cur.items.length,s=cur.ans.filter((a,k)=>a===byId(cur
   return `Quiz « ${cur.label} » : ${s}/${n}`+(cur.placement?` · niveau estimé : ${placeScores().est||'A1 à consolider'}`:'')+'\n'+lines.join('\n');}
 function placeScores(){const r={};for(const l of LV)r[l.id]=0;cur.items.forEach((x,k)=>{if(cur.ans[k]===byId(x.tid).q[x.i][2])r[x.tid]++});let est='';for(const l of LV){if(r[l.id]>=3)est=l.id;else break}return {r,est};}
 function placeHtml(){const {r,est}=placeScores();
-  return `<div class="place"><h3>Niveau estimé : ${est||'A1 à consolider'}</h3>${LV.map(l=>`<div class="prow"><b>${l.id}</b><span class="bar"><i style="width:${r[l.id]*20}%"></i></span><span>${r[l.id]}/5</span></div>`).join('')}<p class="kbd">Un niveau est validé avec au moins 3 bonnes réponses sur 5, et les niveaux précédents aussi. Résultat indicatif, à confirmer à l'oral avec ton prof.</p></div>`;}
+  return `<div class="place"><h3>${L('Niveau estimé :')} ${est||L('A1 à consolider')}</h3>${LV.map(l=>`<div class="prow"><b>${l.id}</b><span class="bar"><i style="width:${r[l.id]*20}%"></i></span><span>${r[l.id]}/5</span></div>`).join('')}<p class="kbd">${L("Un niveau est validé avec au moins 3 bonnes réponses sur 5, et les niveaux précédents aussi. Résultat indicatif, à confirmer à l'oral avec ton prof.")}</p></div>`;}
 function renderRes(){const n=cur.items.length,s=cur.ans.filter((a,k)=>a===byId(cur.items[k].tid).q[cur.items[k].i][2]).length;
   if(cur.key){st.best[cur.key]=Math.max(st.best[cur.key]||0,s);save();}
-  $('#res').innerHTML=`<div class="res"><div class="score">${s}<small>/${n}</small></div><div><h2>${s===n?'Parfait !':s>=n*.6?'Bien joué.':'On retravaille ça ensemble.'}</h2><p>${esc(cur.label)}</p></div></div>
+  $('#res').innerHTML=`<div class="res"><div class="score">${s}<small>/${n}</small></div><div><h2>${L(s===n?'Parfait !':s>=n*.6?'Bien joué.':'On retravaille ça ensemble.')}</h2><p>${esc(lbl())}</p></div></div>
   ${cur.placement?placeHtml():''}
-  <div class="racts"><button class="btn btn-t" id="copy">Copier mon résumé pour le prof</button><button class="btn btn-g" id="again">Recommencer</button><button class="btn btn-g" data-go="home">Toutes les situations</button><span class="copied" id="copied" aria-live="polite"></span></div>
+  <div class="racts"><button class="btn btn-t" id="copy">${L('Copier mon résumé pour le prof')}</button><button class="btn btn-g" id="again">${L('Recommencer')}</button><button class="btn btn-g" data-go="home">${L('Toutes les situations')}</button><span class="copied" id="copied" aria-live="polite"></span></div>
   <div id="sumbox" hidden><textarea class="sum" readonly></textarea></div>
-  ${cur.items.map((x,k)=>{const t=byId(x.tid),q=t.q[x.i],ok=cur.ans[k]===q[2];return `<div class="rv ${ok?'good':''}"><h4>${k+1}. ${esc(q[0])}</h4>${ok?`<div class="c">✓ ${esc(q[1][q[2]])}</div>`:`<div class="y">Ta réponse : ${esc(q[1][cur.ans[k]])}</div>${trapHtml(x.tid,q[1][cur.ans[k]])}<div class="c">Bonne réponse : ${esc(q[1][q[2]])}</div>`}<div class="e">${esc(q[3])}${st.trq&&xl(x.tid,x.i)?' · '+esc(xl(x.tid,x.i).e):''}</div>${exprBox(x.tid,x.i)}</div>`}).join('')}`;
+  ${cur.items.map((x,k)=>{const t=byId(x.tid),q=t.q[x.i],ok=cur.ans[k]===q[2];return `<div class="rv ${ok?'good':''}"><h4>${k+1}. ${esc(q[0])}</h4>${st.trq?senseHtml(x):''}${ok?`<div class="c">✓ ${esc(q[1][q[2]])}</div>`:`<div class="y">${L('Ta réponse :')} ${esc(q[1][cur.ans[k]])}</div>${trapHtml(x.tid,q[1][cur.ans[k]])}<div class="c">${L('Bonne réponse :')} ${esc(q[1][q[2]])}</div>`}<div class="e">${esc(q[3])}${st.trq&&xl(x.tid,x.i)?' · '+esc(xl(x.tid,x.i).e):''}</div>${exprBox(x.tid,x.i)}</div>`}).join('')}`;
   show('res');}
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -1504,14 +1519,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(b.dataset.level){const l=LV.find(x=>x.id===b.dataset.level);startQuiz(shuffle(l.q.map((q,i)=>({tid:l.id,i}))).slice(0,10),l.t);cur.key='lv'+l.id;return;}
   if(b.id==='mix-btn'){const all=T.flatMap(t=>t.q.map((q,i)=>({tid:t.id,i})));return startQuiz(shuffle(all).slice(0,10),'Quiz mélangé');}
   if(b.id==='err-btn'){const it=st.err.map(k=>{const[tid,i]=k.split(':');return{tid,i:+i}}).filter(x=>byId(x.tid));return startQuiz(shuffle(it).slice(0,10),'Mes erreurs');}
-  if(b.id==='copy'){const txt=summary();const done=()=>{$('#copied').textContent='Copié : colle-le dans le chat Preply.'};
+  if(b.id==='copy'){const txt=summary();const done=()=>{$('#copied').textContent=L('Copié : colle-le dans le chat Preply.')};
     try{navigator.clipboard.writeText(txt).then(done,()=>{$('#sumbox').hidden=false;$('#sumbox textarea').value=txt;$('#sumbox textarea').select()})}catch(err){$('#sumbox').hidden=false;$('#sumbox textarea').value=txt}}
 });
 document.addEventListener('keydown',e=>{if($('#v-quiz').hidden)return;
   if(['1','2','3','4'].includes(e.key)){const p=cur.items[cur.i].p||[0,1,2,3];answer(p[+e.key-1]);}
   else if(e.key==='Enter'&&$('#next')&&!e.target.closest('summary,.say'))next();});
 
-setLang(lang);renderHome();
+i18nScan(document.body);setLang(lang,true);renderHome();
 }
 </script>
 </body>
